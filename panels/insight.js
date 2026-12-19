@@ -1,6 +1,6 @@
 export const id = 'remote';
 export const title = 'Remote Edge';
-export const subtitle = 'Remote jobs draw more applicants per job yet shortlist far more often. How big that gap is for your stack, and the open remote roles to try.';
+export const subtitle = 'Remote jobs for your stack shortlist far more often, even without the one company that inflates the figure.';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const n = x => Number(x || 0).toLocaleString('en-US');

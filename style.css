@@ -31,7 +31,11 @@ button:active { transform: translateY(1px); }
 button:disabled { background: var(--color-rule-2); color: var(--color-ink-2); cursor: progress; transform: none; }
 button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
-#status { font-size: var(--text-sm); color: var(--color-muted); }
+#status { font-size: var(--text-sm); color: var(--color-ink-2); padding: var(--space-xs) var(--space-sm); border: 1px solid var(--color-accent); background: var(--color-paper-2); }
+#live summary { cursor: pointer; font-size: var(--text-sm); color: var(--color-accent); padding-block: var(--space-2xs); }
+#live summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+#live[open] > form { margin-block: var(--space-sm); }
+.note { font-size: var(--text-sm); color: var(--color-accent); }
 nav { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-md); }
 nav a { font-size: var(--text-sm); color: var(--color-muted); text-decoration: none; padding-block: var(--space-2xs); transition: color var(--dur-micro) var(--ease-out); }
 nav a:hover { color: var(--color-accent); }
@@ -39,7 +43,7 @@ nav a:focus-visible { color: var(--color-ink); }
 nav:empty { display: none; }
 
 /* panels: one surface, the queue and Edge side by side */
-#panels { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-md); padding-block: var(--space-lg) var(--space-2xl); }
+#panels { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); padding-block: var(--space-lg) var(--space-2xl); }
 footer.container { font-size: var(--text-sm); padding-block: var(--space-md) var(--space-xl); border-top: 1px solid var(--color-rule); }
 @media (min-width: 72rem) {
   /* sticky only where the bar is short; on phones it would eat half the screen */
@@ -73,11 +77,11 @@ tr:hover td { background: var(--color-paper); }
 .card { padding: var(--space-md); background: var(--color-paper); color: var(--color-ink); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-pill); transition: border-color var(--dur-micro) var(--ease-out); }
 .card[style*="cursor"]:hover { border-color: var(--color-accent); }
 .card p { margin-block: var(--space-2xs); }
-.pill { display: inline-block; padding: 0 var(--space-xs); margin: var(--space-3xs) var(--space-2xs) var(--space-3xs) 0; font-size: var(--text-xs); font-weight: 500; color: var(--color-ink-2); background: var(--color-cool-soft); border: var(--rule-hair) solid var(--color-rule-2); border-radius: 4px; }
+.pill { display: inline-block; padding: 0 var(--space-xs); margin: var(--space-3xs) var(--space-2xs) var(--space-3xs) 0; font-size: var(--text-xs); font-weight: 500; color: var(--color-ink-2); background: var(--color-accent-soft); border: var(--rule-hair) solid var(--color-rule-2); border-radius: 4px; }
 .big { font-family: var(--font-outlier); font-size: var(--text-2xl); font-weight: 500; line-height: 1.1; color: var(--color-ink); font-variant-numeric: tabular-nums slashed-zero; letter-spacing: -0.02em; }
 .lead { margin-block: var(--space-sm); font-size: var(--text-xl); font-weight: 500; line-height: 1.25; color: var(--color-accent); text-wrap: balance; }
 .bar { height: 8px; background: var(--color-rule); border-radius: 2px; overflow: hidden; }
-.bar > i { display: block; height: 100%; background: var(--color-cool); }
-svg polyline { stroke: var(--color-cool); }
+.bar > i { display: block; height: 100%; background: var(--color-accent); }
+svg polyline { stroke: var(--color-accent); }
 
 @media (max-width: 40rem) { .panel { padding: var(--space-md); } #skillset { min-width: 100%; } form > label:has(#key), form > label:has(#skillset) { flex: 1 1 100%; } form > label, form > button { flex: 1 1 40%; } #city, #exp, #ctc { min-width: 0; width: 100%; } }

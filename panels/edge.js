@@ -1,6 +1,6 @@
 export const id = 'edge';
 export const title = 'Your Edge';
-export const subtitle = 'You vs the people who actually applied to this job: where you rank, what makes you rare, what you are missing.';
+export const subtitle = 'Where you rank against the people who really applied to this job, and what makes you rare.';
 
 const PROG = ['Shortlisted', 'Called', 'Downloaded'];
 let cur = { el: null, ctx: null };
@@ -15,7 +15,7 @@ const NOTICE_SQL = "CASE WHEN c.notice_period LIKE 'Imm%' THEN 0 ELSE CAST(c.not
 
 function onJob(e) {
   lastJob = e.detail;
-  if (cur.el) analyse(cur.el, cur.ctx, e.detail.jobId).catch(err => { cur.el.innerHTML = `<p class="err">${esc(err.message)}</p>`; });
+  if (cur.el) analyse(cur.el, cur.ctx, e.detail.jobId).catch(() => { cur.el.innerHTML = '<p class="muted">This job\'s applicant pool is not available right now.</p>'; });
 }
 if (typeof window !== 'undefined') window.addEventListener('aw:job', onJob);
 

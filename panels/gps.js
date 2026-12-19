@@ -1,6 +1,6 @@
 export const id = 'gps';
 export const title = 'Career GPS';
-export const subtitle = 'People who were where you are: where did they go next, how long it took, what they earn now, and which skills marked the jump.';
+export const subtitle = 'Where people in your role actually went next, how long it took, and what they earn now.';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s ?? '').trim().toLowerCase();

@@ -16,10 +16,21 @@ const limited = fn => async (...a) => {
   active++;
   try { return await fn(...a); } finally { active--; waiting.shift()?.(); }
 };
-const tool = limited(rawTool), sql = limited(rawSql);
+// Every live reply is kept by call, so a run can be saved as demo.json and replayed offline.
+const rec = {}; window.__rec = rec;
+const callKey = (n, a) => n + ' ' + JSON.stringify(a);
+const live = {
+  tool: limited(async (n, a = {}) => (rec[callKey(n, a)] = await rawTool(n, a))),
+  sql: limited(async q => (rec[callKey('sql', q)] = await rawSql(q))),
+};
+const replay = calls => {
+  const get = k => { if (!(k in calls)) throw new Error('not in the recording'); return structuredClone(calls[k]); };
+  return { tool: async (n, a = {}) => get(callKey(n, a)), sql: async q => get(callKey('sql', q)) };
+};
+let demo = null, demoCtx = null;
 
 // Closest real candidate to the typed profile, so candidate-id tools (match_jobs_to_candidate etc.) work.
-async function findTwin(p) {
+async function findTwin(p, { sql, tool }) {
   const skillList = p.skills.map(lit).join(',');
   const rows = await sql(`
     SELECT c.id, COUNT(*) AS overlap
@@ -44,6 +55,50 @@ function readProfile() {
   };
 }
 
+async function render(profile, io, mode) {
+  const btn = $('#profile button');
+  btn.disabled = true;
+  const t0 = performance.now();
+  $('#status').textContent = mode === 'live' ? 'Finding your data twin…' : 'Loading the recording…';
+  let twin = null, twinFailed = false;
+  try { twin = await findTwin(profile, io); } catch { twinFailed = true; }
+  if (mode === 'live' && twinFailed && demo) return showDemo('hirist did not answer, so this shows the recording instead.');
+  const twinLine = twin ? `Data twin: candidate #${twin.id}, ${twin.headline}, ${twin.total_experience_yrs} yrs (fictional name).` : 'No close profile found; panels use your inputs only.';
+  const ctx = { profile, twin, lit, ...io };
+  if (mode === 'demo') demoCtx = ctx;
+  let fellBack = 0, failed = 0;
+  await Promise.allSettled(PANELS.map(async p => {
+    const body = $(`#panels > #${p.id} .body`); // scoped so a form id can never shadow a panel id
+    body.setAttribute('aria-busy', 'true');
+    if (mode === 'live') body.innerHTML = '<p class="muted loading">Querying live hirist data, about 5 to 12 seconds…</p>';
+    try { await p.render(body, ctx); }
+    catch {
+      // live call throttled, timed out or errored: show the recording, never the raw error
+      try {
+        if (mode !== 'live' || !demoCtx) throw 0;
+        await p.render(body, demoCtx);
+        body.insertAdjacentHTML('afterbegin', '<p class="note">Live call failed; showing the recorded sample.</p>');
+        fellBack++;
+      } catch { body.innerHTML = '<p class="muted">Not available right now.</p>'; failed++; }
+    } finally { body.removeAttribute('aria-busy'); }
+  }));
+  const secs = ((performance.now() - t0) / 1000).toFixed(1);
+  const lead = mode === 'demo' ? `${RECORDED} Sample profile: ${profile.skills.join(', ')}, ${profile.exp} yrs, ${profile.city}.`
+    : `Live from hirist in ${secs} s.`;
+  const tail = fellBack ? ` hirist did not answer for ${fellBack} panel${fellBack > 1 ? 's' : ''}; ${fellBack > 1 ? 'they show' : 'it shows'} the recording instead.` : failed ? ` ${failed} panel${failed > 1 ? 's' : ''} could not load.` : '';
+  $('#status').textContent = `${lead} ${twinLine}${tail}`;
+  btn.disabled = false;
+}
+
+const RECORDED = 'Recorded from the hirist MCP on 19 December 2026.';
+
+async function showDemo(why = '') {
+  const p = demo.profile;
+  $('#skillset').value = p.skills.join(', '); $('#exp').value = p.exp; $('#city').value = p.city; $('#ctc').value = p.ctc;
+  await render(p, replay(demo.calls), 'demo');
+  if (why) $('#status').textContent = `${why} ${$('#status').textContent}`;
+}
+
 async function run(e) {
   e?.preventDefault();
   const k = $('#key');
@@ -51,45 +106,13 @@ async function run(e) {
   if (!hasKey()) return;
   const profile = readProfile();
   if (!profile.skills.length) { $('#status').textContent = 'Add at least one skill, comma-separated.'; $('#skillset').focus(); return; }
-  const btn = $('#profile button');
-  btn.disabled = true;
-  const t0 = performance.now();
-  $('#status').textContent = 'Finding your data twin…';
-  let twin = null;
-  try { twin = await findTwin(profile); } catch (err) { $('#status').textContent = `Twin lookup failed: ${friendly(err)}`; }
-  const twinLine = twin ? `Data twin: candidate #${twin.id}, ${twin.headline}, ${twin.total_experience_yrs} yrs (fictional name), the closest real profile to yours.`
-    : $('#status').textContent.startsWith('Finding') ? 'No close profile found; panels use your inputs only.' : $('#status').textContent;
-  const ctx = { profile, twin, tool, sql, lit };
-  let done = 0, failed = 0;
-  const tick = () => { $('#status').textContent = `${twinLine} ${done} of ${PANELS.length} panels ready…`; };
-  tick();
-  await Promise.allSettled(PANELS.map(p => {
-    const body = $(`#panels > #${p.id} .body`); // scoped so a form id can never shadow a panel id
-    body.setAttribute('aria-busy', 'true');
-    body.innerHTML = '<p class="muted loading">Querying live hirist data, about 5 to 12 seconds…</p>';
-    return p.render(body, ctx).catch(err => {
-      const e = document.createElement('p');
-      e.className = 'err';
-      e.textContent = `${friendly(err)} Press “Show my window” to retry.`;
-      body.replaceChildren(e);
-      failed++;
-    }).finally(() => { body.removeAttribute('aria-busy'); done++; tick(); });
-  }));
-  const secs = ((performance.now() - t0) / 1000).toFixed(1);
-  $('#status').textContent = failed ? `${twinLine} ${failed} of ${PANELS.length} panels failed after ${secs} s; press “Show my window” to retry.` : `${twinLine} Ready in ${secs} s.`;
-  btn.disabled = false;
-}
-
-function friendly(err) {
-  const m = String(err?.message ?? err);
-  if (m.includes('429')) return 'hirist is rate-limiting right now (HTTP 429).';
-  if (m.includes('401')) return 'The MCP key was rejected (HTTP 401). Check it and try again.';
-  if (m.includes('Failed to fetch') || m.includes('NetworkError')) return 'Could not reach hirist. Check your connection.';
-  return m.slice(0, 200);
+  await render(profile, live, 'live');
 }
 
 // Build one section per panel.
 $('#panels').innerHTML = PANELS.map(p =>
-  `<section id="${p.id}" class="panel"><h2>${p.title}</h2><p class="sub">${p.subtitle ?? ''}</p><div class="body"><p class="muted">Fills in when you press “Show my window”.</p></div></section>`).join('');
+  `<section id="${p.id}" class="panel"><h2>${p.title}</h2><p class="sub">${p.subtitle ?? ''}</p><div class="body"><p class="muted">Loading…</p></div></section>`).join('');
 $('#nav').innerHTML = PANELS.map(p => `<a href="#${p.id}">${p.title}</a>`).join('');
 $('#profile').addEventListener('submit', run);
+fetch('demo.json').then(r => r.json()).then(d => { demo = d; return showDemo(); })
+  .catch(() => { $('#status').textContent = 'Enter a hirist MCP key below and press Run live.'; });

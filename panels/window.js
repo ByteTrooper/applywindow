@@ -1,6 +1,6 @@
 export const id = 'window';
 export const title = 'Apply Window';
-export const subtitle = 'The 5 jobs worth applying to today, the ones to skip, and why. The estimate comes from what each posting and company actually did on hirist.';
+export const subtitle = 'Applying early to companies that actually reply is where shortlists come from. Five to send today, the ones to skip, and an estimate from what each posting and company actually did.';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pct = (x, d = 1) => `${(x * 100).toFixed(d)}%`;

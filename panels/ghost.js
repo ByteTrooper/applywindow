@@ -1,6 +1,6 @@
 export const id = 'ghost';
 export const title = 'Ghost Index';
-export const subtitle = 'Employers rated by how they treat applicants: who never opens applications, who actually responds. Last 12 months.';
+export const subtitle = 'Most applications are never opened, and some big employers open none at all.';
 
 const MIN_APPS = 300;
 const MIN_APPS_STACK = 100;

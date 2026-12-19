@@ -152,3 +152,14 @@ const bigsIn = node => (node.matches && node.matches('.big') ? [node] : []).conc
 new MutationObserver(muts => muts.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) bigsIn(n).forEach(countUp); })))
   .observe(document.body, { childList: true, subtree: true });
 document.querySelectorAll('.big').forEach(countUp);
+
+// Nav: mark the panel you are reading, for the eye and for a screen reader.
+const navLinks = [...document.querySelectorAll('#nav a')];
+const panelEls = [...document.querySelectorAll('.panel')];
+const setCurrent = id => navLinks.forEach(a => {
+  if (a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'true');
+  else a.removeAttribute('aria-current');
+});
+navLinks.forEach(a => a.addEventListener('click', () => setCurrent(a.getAttribute('href').slice(1))));
+const navIo = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) setCurrent(e.target.id); }), { rootMargin: '-45% 0px -50% 0px' });
+panelEls.forEach(s => navIo.observe(s));

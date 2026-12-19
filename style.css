@@ -137,3 +137,5 @@ button:hover { transform: translateY(-1px); }
   .hero > .container > *, .cards > .card, .bar { animation: none; }
   .card:hover, button:hover { transform: none; }
 }
+
+#nav a[aria-current="true"] { color: var(--color-accent); font-weight: 500; }

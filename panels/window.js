@@ -1,7 +1,7 @@
 export const id = 'window';
 export const title = 'Apply Window';
 export const subtitle = "Apply early, to companies that actually reply.";
-export const proves = "Five to send today and the ones to skip, each with the chance of any recruiter action and the company's measured shortlist rate.";
+export const proves = "Five to send today and the ones to skip, each with the chance of any recruiter action at all and, separately, how often that company shortlists.";
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pct = (x, d = 1) => `${(x * 100).toFixed(d)}%`;
@@ -103,8 +103,8 @@ function card(j, p, i) {
     <div class="muted">#${i + 1} &middot; ${esc(j.company)}</div>
     <strong>${esc(j.title)}</strong>
     <div class="big ${j.touch >= 0.5 ? 'good' : j.touch >= 0.2 ? 'warn' : 'bad'}">${pct(j.touch, 0)}</div>
-    <div class="muted">chance of any recruiter action (company's last 12 months${j.n ? `, ${esc(j.n)} applications` : ', market average'}, small samples pulled to the market)</div>
-    <div>Measured shortlist rate: <b>${j.sl == null ? 'no recent data' : pct(j.sl)}</b> <span class="muted">(this company, last 12 months)</span></div>
+    <div class="muted">chance of any recruiter action at all, a view or a download included (company's last 12 months${j.n ? `, ${esc(j.n)} applications` : ', market average'}, small samples pulled to the market)</div>
+    <div>Shortlisted, the narrower step: <b>${j.sl == null ? 'no recent data' : pct(j.sl)}</b> <span class="muted">(this company, last 12 months, a different measure from the line above)</span></div>
     <div>${(j.matched || '').split(',').map(s => `<span class="pill">${esc(s)}</span>`).join(' ')}</div>
     <div>${salary(j, p.ctc)} &middot; ${esc(j.age)}d old &middot; ${esc(j.apps)} applicants &middot; ${esc(j.mn)}-${esc(j.mx)} yrs${j.match ? ` &middot; match ${esc(j.match.score)}/100` : ''}</div>
     <div class="muted">Ranked by</div><ul class="muted">${j.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>

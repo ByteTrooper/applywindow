@@ -122,3 +122,33 @@ $('#profile').addEventListener('submit', run);
 // recording is inlined by tools/inline.py, so a cold load needs no fetch
 Promise.resolve().then(() => { demo = JSON.parse($('#demo').textContent); return showDemo(); })
   .catch(() => { $('#status').textContent = 'Enter a hirist MCP key below and press Run live.'; });
+
+// Motion: count the big numbers up as panels render. Final value is the text that shipped.
+const prefersLessMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function countUp(el) {
+  const raw = el.textContent.trim();
+  const m = raw.match(/^([^0-9]*)([0-9][0-9,]*(?:\.[0-9]+)?)(.*)$/);
+  if (!m || prefersLessMotion || el.dataset.counted) return;
+  el.dataset.counted = '1';
+  const dec = (m[2].split('.')[1] || '').length;
+  const target = parseFloat(m[2].replace(/,/g, ''));
+  const comma = m[2].includes(',');
+  const fmt = v => {
+    let s = v.toFixed(dec);
+    if (comma) s = Number(s).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    return m[1] + s + m[3];
+  };
+  let t0 = null;
+  el.textContent = fmt(0);
+  const step = t => {
+    if (t0 === null) t0 = t;
+    const p = Math.min(1, (t - t0) / 900);
+    el.textContent = fmt(target * (1 - Math.pow(1 - p, 3)));
+    if (p < 1) requestAnimationFrame(step); else el.textContent = raw;
+  };
+  requestAnimationFrame(step);
+}
+const bigsIn = node => (node.matches && node.matches('.big') ? [node] : []).concat(node.querySelectorAll ? [...node.querySelectorAll('.big')] : []);
+new MutationObserver(muts => muts.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) bigsIn(n).forEach(countUp); })))
+  .observe(document.body, { childList: true, subtree: true });
+document.querySelectorAll('.big').forEach(countUp);

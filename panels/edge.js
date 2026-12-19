@@ -30,8 +30,9 @@ function you(ctx) {
   const p = ctx.profile || {};
   return {
     skills: p.skills?.length ? p.skills : t?.skills || [],
-    exp: p.exp || num(t?.total_experience_yrs),
-    ctc: p.ctc || num(t?.expected_ctc_lpa),
+    // typed 0 is a real answer (fresher / no CTC given); twin fills only missing fields
+    exp: p.exp ?? num(t?.total_experience_yrs),
+    ctc: p.ctc ?? num(t?.expected_ctc_lpa),
     notice: noticeMonths(t?.notice_period),
   };
 }
@@ -95,8 +96,8 @@ export async function analyse(el, ctx, jobId) {
   const cards = [
     card('Skill overlap', `${myOv}/${jobSkills.length}`, ovBeat, `beats ~${ovBeat}% of applicants (avg ${avg('ov').toFixed(1)})`),
     card('Experience', `${esc(me.exp)} yrs`, expBeat, `more than ${expBeat}% (avg ${avg('exp').toFixed(1)} yrs)`),
-    card('Expected CTC', `${esc(me.ctc)} LPA`, ctcCheaper, `${ctcCheaper}% ask more · <span class="${band[0]}">${band[1]}</span> · pool avg ${avg('ectc').toFixed(1)}`),
   ];
+  if (me.ctc > 0) cards.push(card('Expected CTC', `${esc(me.ctc)} LPA`, ctcCheaper, `${ctcCheaper}% ask more · <span class="${band[0]}">${band[1]}</span> · pool avg ${avg('ectc').toFixed(1)}`));
   if (me.notice != null) {
     const p = pct(sum('notice_gt'), sum('notice_n'));
     cards.push(card('Notice period', me.notice ? `${me.notice} mo` : 'Immediate', p, `${p}% have longer notice (avg ${avg('notice').toFixed(1)} mo)`));
@@ -113,16 +114,17 @@ export async function analyse(el, ctx, jobId) {
   if (cnt(inA) < 5) { inA = r => r.status !== 'Rejected'; aKey = null; labels = ['Not rejected', 'Rejected']; }
   const P = poolRows.filter(inA), R = poolRows.filter(r => !inA(r));
   const nP = cnt(inA), nR = N - nP;
+  let lifts = [];
   let compare = '<p class="muted">Too few recruiter outcomes on this job to compare who progressed vs who did not.</p>';
   if (nP >= 5 && nR >= 5) {
     const g = (rows, k, n) => rows.reduce((s, r) => s + num(r[k]) * num(r.n), 0) / n;
-    const lifts = sk.map(s => { const a = aKey ? s.haveProg : s.have - s.haveRej; return { ...s, p: pct(a, nP), r: pct(s.have - a, nR) }; }).filter(s => s.p - s.r >= 5).sort((a, b) => (b.p - b.r) - (a.p - a.r)).slice(0, 4);
+    lifts = sk.map(s => { const a = aKey ? s.haveProg : s.have - s.haveRej; return { ...s, p: pct(a, nP), r: pct(s.have - a, nR) }; }).filter(s => s.p - s.r >= 5).sort((a, b) => (b.p - b.r) - (a.p - a.r));
     compare = `<table><tr><th></th><th>${labels[0]} (${nP})</th><th>${labels[1]} (${nR})</th></tr>
       <tr><td>Job skills matched</td><td>${g(P, 'ov', nP).toFixed(1)}</td><td>${g(R, 'ov', nR).toFixed(1)}</td></tr>
       <tr><td>Experience (yrs)</td><td>${g(P, 'exp', nP).toFixed(1)}</td><td>${g(R, 'exp', nR).toFixed(1)}</td></tr>
       <tr><td>Expected CTC (LPA)</td><td>${g(P, 'ectc', nP).toFixed(1)}</td><td>${g(R, 'ectc', nR).toFixed(1)}</td></tr>
       <tr><td>Notice (months)</td><td>${g(P, 'notice', nP).toFixed(1)}</td><td>${g(R, 'notice', nR).toFixed(1)}</td></tr></table>
-      ${lifts.length ? `<p>Skills more common in the ${labels[0].toLowerCase()} group: ${lifts.map(s => `<span class="pill">${esc(s.name)} ${s.p}% vs ${s.r}%</span>`).join(' ')}</p>` : ''}`;
+      ${lifts.length ? `<p>Skills more common in the ${labels[0].toLowerCase()} group: ${lifts.slice(0, 4).map(s => `<span class="pill">${esc(s.name)} ${s.p}% vs ${s.r}%</span>`).join(' ')}</p>` : ''}`;
   }
 
   const topRows = top?.results?.length
@@ -132,13 +134,16 @@ export async function analyse(el, ctx, jobId) {
 
   const lead = rare[0];
   const takeaway = lead && lead.share > 50
-    ? `Your matching skills are table stakes here (${esc(lead.name)}: ${lead.share}% of ${N} applicants)${gaps[0] ? `; ${esc(gaps[0].name)} (${gaps[0].share}%) is the gap to close` : ''}.`
+    ? `Your skills are table stakes here (${esc(lead.name)}: ${lead.share}% of ${N} applicants list it)${gaps[0] ? `; add ${esc(gaps[0].name)} if you have it, ${gaps[0].share}% of them list it and you don't` : ''}.`
     : lead
-    ? `Lead with ${esc(lead.name)}: only ${lead.share}% of the ${N} applicants list it.`
+    ? `Lead with ${esc(lead.name)} on your CV: only ${lead.share}% of the ${N} applicants list it.`
     : gaps[0] ? `You list none of this job's skills; ${gaps[0].share}% of the ${N} applicants have ${esc(gaps[0].name)}, add it if you have it.` : `${N} applicants, none stand out on skills.`;
 
+  // only claim a gap from real recruiter progress, not the thin not-rejected fallback
+  const lack = aKey && lifts.find(s => !s.mine);
   el.innerHTML = `${head}
     <p class="lead">${takeaway}</p>
+    ${lack ? `<p>What you lack: <b>${esc(lack.name)}</b>, on ${lack.p}% of the ${nP} ${labels[0].toLowerCase()} applicants vs ${lack.r}% of the rest, and not on your list.</p>` : ''}
     <p>${N} applicants: ${funnel}</p>
     <div class="cards">${cards.join('')}</div>
     <h3>What makes you rare</h3>${skillTable(rare, 'None of your skills are on this job’s list.')}

@@ -11,7 +11,7 @@ const lpa = v => (v == null ? 'n/a' : `${Number(v).toFixed(1)} LPA`);
 async function currentRole({ profile, twin, sql, lit }) {
   const cur = twin?.work_history?.find(w => w.is_current) ?? twin?.work_history?.[0];
   if (cur?.designation || twin?.headline) return norm(cur?.designation || twin.headline);
-  if (!profile.skills.length) return 'software engineer';
+  if (!profile.skills.length) return null;
   const rows = await sql(`
     SELECT LOWER(TRIM(ce.designation)) d, COUNT(DISTINCT ce.candidate_id) n
     FROM candidate_experience ce
@@ -20,14 +20,19 @@ async function currentRole({ profile, twin, sql, lit }) {
     WHERE ce.is_current = 1 AND cs.skill IN (${profile.skills.map(lit).join(',')})
       AND c.total_experience_yrs BETWEEN ${profile.exp - 1.5} AND ${profile.exp + 1.5}
     GROUP BY d ORDER BY n DESC LIMIT 1`);
-  return rows[0]?.d ?? 'software engineer';
+  return rows[0]?.d || null;
 }
 
 export async function render(el, ctx) {
   const { profile, twin, sql, lit } = ctx;
   const role = await currentRole(ctx);
+  if (!role) {
+    el.innerHTML = '<p class="muted">Add a few skills so we can find people with a profile like yours.</p>';
+    return;
+  }
   const D = lit(role);
   const exp = Number(profile.exp) || Number(twin?.total_experience_yrs) || 0;
+  const lo = Math.max(0, exp - 1.5), hi = exp + 1.5;
   const myCtc = Number(profile.ctc || twin?.current_ctc_lpa) || null;
   const mySkills = new Set((profile.skills.length ? profile.skills : twin?.skills ?? []).map(norm));
 
@@ -42,19 +47,19 @@ export async function render(el, ctx) {
   const [moves, stay] = await Promise.all([
     sql(`WITH ${seq}
       SELECT e.nd, COUNT(DISTINCT e.candidate_id) n, AVG(e.ns - e.start_year) yrs, AVG(c.current_ctc_lpa) ctc,
-        SUM(COUNT(DISTINCT e.candidate_id)) OVER () total
+        (SELECT COUNT(DISTINCT candidate_id) FROM e WHERE d = ${D}) total
       FROM e JOIN candidates c ON c.id = e.candidate_id
       WHERE e.d = ${D} AND e.nd IS NOT NULL AND e.ns > e.start_year AND e.nd <> e.d AND LOCATE(e.nd, e.d) = 0
       GROUP BY e.nd ORDER BY n DESC LIMIT 3`),
     sql(`SELECT COUNT(*) n, AVG(c.current_ctc_lpa) ctc
       FROM candidate_experience ce JOIN candidates c ON c.id = ce.candidate_id
       WHERE ce.is_current = 1 AND LOWER(TRIM(ce.designation)) = ${D}
-        AND c.total_experience_yrs BETWEEN ${exp - 1.5} AND ${exp + 1.5}`),
+        AND c.total_experience_yrs BETWEEN ${lo} AND ${hi}`),
   ]);
 
   const head = `<p>You now: <span class="pill">${esc(cap(role))}</span> <span class="pill">${exp} yrs</span>
     ${myCtc ? `<span class="pill">${lpa(myCtc)}</span>` : ''}
-    <span class="muted">Peers still in this role at ${(exp - 1.5).toFixed(1)}–${(exp + 1.5).toFixed(1)} yrs: ${stay[0]?.n ?? 0}, avg ${lpa(stay[0]?.ctc)}.</span></p>`;
+    <span class="muted">Peers still in this role at ${lo.toFixed(1)}–${hi.toFixed(1)} yrs: ${stay[0]?.n ?? 0}, avg ${lpa(stay[0]?.ctc)}.</span></p>`;
 
   if (!moves.length) {
     el.innerHTML = head + `<p class="muted">Not enough people in the data held "${esc(role)}" and moved on to chart a path.</p>`;
@@ -74,17 +79,23 @@ export async function render(el, ctx) {
     SELECT nd, skill, pm, ps FROM r WHERE rk <= 5 AND pm > ps ORDER BY nd, rk`);
 
   const stayCtc = Number(stay[0]?.ctc) || null;
+  const pctOf = m => Math.round((100 * m.n) / m.total);
+  // One sentence, each clause only if the data has it.
+  const top = moves[0];
+  const lead = `<p class="lead">${pctOf(top)}% of people who were ${esc(cap(role))} moved to ${esc(cap(top.nd))}`
+    + (top.yrs != null ? ` within ~${Number(top.yrs).toFixed(1)} years` : '')
+    + (top.ctc != null ? `, now earning ~${Number(top.ctc).toFixed(1)} LPA` : '') + '.</p>';
   const cards = moves.map(m => {
-    const pct = Math.round((100 * m.n) / m.total);
+    const pct = pctOf(m);
     const gain = stayCtc && m.ctc ? Math.round((100 * (m.ctc - stayCtc)) / stayCtc) : null;
     const marks = skills.filter(s => s.nd === m.nd).map(s =>
       `<span class="pill ${mySkills.has(norm(s.skill)) ? 'good' : ''}" title="${Math.round(100 * s.pm)}% of movers vs ${Math.round(100 * s.ps)}% of those who stayed">${esc(s.skill)}</span>`).join('');
     return `<div class="card">
       <div class="muted">→ next step</div>
       <div class="big">${esc(cap(m.nd))}</div>
-      <p>${pct}% of moves <span class="muted">(${m.n} people)</span></p>
+      <p>${pct}% of people in the role <span class="muted">(${m.n} ${m.n === 1 ? 'person' : 'people'})</span></p>
       <div class="bar"><i style="width:${pct}%"></i></div>
-      <p>Typical move after <b>${Number(m.yrs).toFixed(1)} yrs</b> in the role</p>
+      ${m.yrs == null ? '' : `<p>Typical move after <b>${Number(m.yrs).toFixed(1)} yrs</b> in the role</p>`}
       <p>Where it leads: <b>${lpa(m.ctc)}</b> today vs ${lpa(stayCtc)} for peers at your level who stayed
         ${gain == null ? '' : `<span class="${gain >= 0 ? 'good' : 'bad'}">(${gain >= 0 ? '+' : ''}${gain}%)</span>`}</p>
       <p class="muted">Movers' pay today, at their current experience; not the raise on switching.</p>
@@ -92,6 +103,6 @@ export async function render(el, ctx) {
     </div>`;
   }).join('');
 
-  el.innerHTML = head + `<div class="cards">${cards}</div>
-    <p class="muted">Share = of ${moves[0].total} moves out of "${esc(role)}" to a different title in a later year (step-backs excluded). Pay = movers' current CTC. Green skills you already have.</p>`;
+  el.innerHTML = lead + head + `<div class="cards">${cards}</div>
+    <p class="muted">Share = of ${moves[0].total} people who ever held "${esc(role)}", those whose next title (a later year, not a step-back) was this. Time = years from starting the role to starting the next. Pay = movers' current CTC. Green skills you already have. Names in the data are fictional.</p>`;
 }

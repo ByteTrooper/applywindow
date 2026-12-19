@@ -27,9 +27,10 @@ async function baseRates(sql) {
     const by = Object.fromEntries(age.map(r => [r.b, r]));
     const total = age.reduce((s, r) => s + +r.n, 0);
     const untouched = age.reduce((s, r) => s + r.n * r.untouched, 0) / total;
+    const slAll = age.reduce((s, r) => s + r.n * r.sl, 0) / total;
     const fitAll = fit.reduce((s, r) => s + r.n * r.sl, 0) / fit.reduce((s, r) => s + +r.n, 0);
     return {
-      age: by, total, untouched, respondAll: 1 - untouched,
+      age: by, total, untouched, slAll, respondAll: 1 - untouched,
       fit: Object.fromEntries(fit.map(r => [r.f, { sl: +r.sl, mult: r.sl / fitAll }])),
       today: String(today[0]?.d ?? '2026-12-15').slice(0, 10),
     };
@@ -38,14 +39,14 @@ async function baseRates(sql) {
 }
 
 function candidateSql(p, lit) {
-  const skills = p.skills.map(lit).join(',');
+  const skills = p.skills.map(lit).join(','), exp = Number(p.exp) || 0;
   const city = p.city ? `ci.name LIKE ${lit('%' + p.city + '%')} OR ci.region LIKE ${lit('%' + p.city + '%')} OR ` : '';
   return `SELECT j.id, j.title, co.name company, j.company_id, j.min_experience_yrs mn, j.max_experience_yrs mx,
       j.min_salary_lpa smin, j.max_salary_lpa smax, j.salary_disclosed sd, j.work_mode, DATE(j.posted_at) posted,
       j.applications_count apps, COUNT(DISTINCT js.skill) overlap, GROUP_CONCAT(DISTINCT js.skill) matched
     FROM jobs j JOIN companies co ON co.id=j.company_id
     JOIN job_skills js ON js.job_id=j.id AND js.skill IN (${skills})
-    WHERE j.status='active' AND j.min_experience_yrs<=${p.exp + 2} AND j.max_experience_yrs>=${p.exp - 2}
+    WHERE j.status='active' AND j.min_experience_yrs<=${exp + 2} AND j.max_experience_yrs>=${exp - 2}
       AND EXISTS (SELECT 1 FROM job_locations jl JOIN cities ci ON ci.id=jl.city_id
         WHERE jl.job_id=j.id AND (${city}ci.name IN (${ANYWHERE})))
     GROUP BY j.id ORDER BY overlap DESC, j.posted_at DESC LIMIT 80`;
@@ -61,27 +62,29 @@ function companySql(ids, today) {
 function score(job, p, base, comp, match) {
   const age = Math.max(0, Math.round((Date.parse(base.today) - Date.parse(job.posted)) / 864e5));
   const bucket = bucketOf(age);
-  const b = base.age[bucket];
+  // a bucket can be missing from the live rates; fall back to the overall shortlist rate
+  const b = base.age[bucket], bSl = b ? +b.sl : base.slAll;
   const fitKey = p.exp < job.mn ? 'under' : p.exp > job.mx ? 'over' : 'in';
   const fitMult = base.fit[fitKey]?.mult ?? 1;
   // shrink small samples toward the market response rate
   const n = comp ? +comp.n : 0, resp = comp ? +comp.resp : base.respondAll;
   const shrunk = (resp * n + base.respondAll * 20) / (n + 20);
   const compMult = Math.min(3, Math.max(0.1, shrunk / base.respondAll));
-  const chance = Math.min(0.5, b.sl * fitMult * compMult);
+  const chance = Math.min(0.5, bSl * fitMult * compMult);
   const skillShare = job.overlap / Math.max(1, p.skills.length);
   const fitScore = match?.score != null ? match.score / 100 : skillShare;
   const ghost = n >= 30 && resp <= 0.03;
+  const fu = base.fit.under?.sl, fi = base.fit.in?.sl;
   const underpays = p.ctc > 0 && job.sd == 1 && +job.smax > 0 && +job.smax < p.ctc;
 
   const skip = ghost ? `company left ${pct(1 - resp, 0)} of ${n} applications untouched in 12 months`
     : underpays ? `pays at most ${job.smax} LPA vs your ${p.ctc} LPA`
-    : fitKey === 'under' ? `needs ${job.mn}+ yrs, you have ${p.exp} (shortlist ${pct(base.fit.under.sl)} vs ${pct(base.fit.in.sl)} in range)`
-    : bucket === '30+' ? `posted ${age} days ago; ${pct(b.untouched, 0)} of late applications are never opened`
+    : fitKey === 'under' ? `needs ${job.mn}+ yrs, you have ${p.exp}${fu != null && fi != null ? ` (shortlist ${pct(fu)} vs ${pct(fi)} in range)` : ''}`
+    : bucket === '30+' ? `posted ${age} days ago${b ? `; ${pct(+b.untouched, 0)} of late applications are never opened` : ''}`
     : null;
 
   const reasons = [
-    `${bucket} days old: base shortlist ${pct(b.sl, 2)}`,
+    `${bucket} days old: base shortlist ${pct(bSl, 2)}${b ? '' : ' (all ages)'}`,
     `exp ${fitKey === 'in' ? 'in range' : fitKey} (x${fitMult.toFixed(2)})`,
     comp ? `company responds to ${pct(resp, 0)} of ${n} apps (x${compMult.toFixed(2)}${compMult === 3 ? ', capped' : ''})` : `no recent company history (x1.00)`,
   ];
@@ -119,22 +122,23 @@ export async function render(el, ctx) {
   const byMatch = Object.fromEntries(matches.map(m => [m.id, m]));
   const scored = jobs.map(j => score(j, p, base, comps[j.company_id], byMatch[j.id]));
   const apply = scored.filter(j => !j.skip).sort((a, b) => b.ev - a.ev).slice(0, 5);
-  const skip = scored.filter(j => j.skip).sort((a, b) => b.fitScore - a.fitScore || b.overlap - a.overlap).slice(0, 6);
+  const skipAll = scored.filter(j => j.skip), skip = skipAll.sort((a, b) => b.fitScore - a.fitScore || b.overlap - a.overlap).slice(0, 6);
   const ms = Math.round(performance.now() - t0);
 
   const early = base.age['0-2'], late = base.age['30+'];
-  el.innerHTML = `
-    <p><span class="big bad">${pct(base.untouched, 0)}</span> of ${base.total.toLocaleString()} applications were never touched by a recruiter.
+  const ratio = early && late && +late.sl > 0 ? `
       Apply within 2 days of posting and your shortlist odds are <span class="big good">${(early.sl / late.sl).toFixed(0)}x</span>
-      better than after 30 days (${pct(early.sl, 2)} vs ${pct(late.sl, 2)}).</p>
+      better than after 30 days (${pct(+early.sl, 2)} vs ${pct(+late.sl, 2)}).` : '';
+  el.innerHTML = `
+    <p><span class="big bad">${pct(base.untouched, 0)}</span> of ${base.total.toLocaleString()} applications were never touched by a recruiter.${ratio}</p>
     <p class="muted">"Today" = ${esc(base.today)}, the last day in the data. Chance = base rate by posting age x experience fit x company responsiveness (last 12 months).
       Shortlist = recruiter status "Shortlisted". Applications dated before the job's posted_at (reposts) are left out of the age rates.</p>
     <h3>Apply today</h3>
     ${apply.length ? `<div class="cards">${apply.map((j, i) => card(j, p, i)).join('')}</div>` : '<p class="muted">Nothing clears the bar today. See the skip list.</p>'}
-    <h3>Skip</h3>
+    <h3>Skip (${skipAll.length} of ${jobs.length} matches; top ${skip.length} by skill fit)</h3>
     ${skip.length ? `<table><tr><th>Job</th><th>Company</th><th>Why skip</th></tr>
       ${skip.map(j => `<tr><td>${esc(j.title)}</td><td>${esc(j.company)}</td><td class="warn">${esc(j.skip)}</td></tr>`).join('')}</table>` : '<p class="muted">No obvious traps in your matches.</p>'}
-    <p class="muted">${jobs.length} active matching jobs scored in ${ms} ms${twin ? `, match scores from data twin #${esc(twin.id)}` : ''}.</p>`;
+    <p class="muted">${jobs.length} active matching jobs scored in ${ms} ms. Company and job names in the data are fictional${twin ? `, match scores from data twin #${esc(twin.id)}` : ''}.</p>`;
 
   const send = d => window.dispatchEvent(new CustomEvent('aw:job', { detail: d }));
   el.querySelectorAll('[data-job]').forEach(c => c.addEventListener('click', () =>

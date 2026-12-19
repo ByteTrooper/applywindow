@@ -22,7 +22,7 @@ The page talks to `https://www.hirist.com/hiristTechground/mcp` directly from th
 `skill_market_insights`.
 
 Your typed profile is matched to its closest real candidate (the "data twin") so candidate-based
-tools work for anyone. The page opens on a recording of hirist MCP calls made on 19 Dec 2026 (`demo.json`); 'Run live' with your key recomputes every number.
+tools work for anyone. The page opens on a recording of hirist MCP calls made on 19 Dec 2026 (`demo.json`, inlined into `index.html` by `tools/inline.py`); 'Run live' with your key recomputes every number.
 No LLM in the request path.
 
 ## Run

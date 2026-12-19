@@ -119,5 +119,6 @@ $('#nav').innerHTML = PANELS.map((p, i) => `<a href="#${p.id}"><span>${num(i)}</
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }));
 document.querySelectorAll('.panel').forEach(s => io.observe(s));
 $('#profile').addEventListener('submit', run);
-fetch('demo.json').then(r => r.json()).then(d => { demo = d; return showDemo(); })
+// recording is inlined by tools/inline.py, so a cold load needs no fetch
+Promise.resolve().then(() => { demo = JSON.parse($('#demo').textContent); return showDemo(); })
   .catch(() => { $('#status').textContent = 'Enter a hirist MCP key below and press Run live.'; });

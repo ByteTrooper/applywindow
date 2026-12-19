@@ -183,3 +183,6 @@ footer.container { border-top: 1px solid var(--color-rule); margin-top: 56px; pa
 .snav .brand { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; color: #eef2f6; letter-spacing: 0.16em; }
 .snav .mark { width: 22px; height: 22px; border-radius: 4px; display: block; }
 @media (max-width: 700px) { .snav .inner { gap: 14px; padding-inline: 18px; } .snav a { font-size: 0.62rem; } }
+
+.snav .brand { white-space: nowrap; }
+@media (max-width: 520px) { .snav .brand { letter-spacing: 0.08em; font-size: 0.62rem; } .snav .inner { gap: 10px; } .snav a { letter-spacing: 0.06em; } }

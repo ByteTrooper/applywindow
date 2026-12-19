@@ -142,3 +142,44 @@ button:hover { transform: translateY(-1px); }
 
 h1 { display: inline-flex; align-items: center; gap: 12px; }
 h1 .mark { width: 30px; height: 30px; border-radius: 6px; }
+
+/* ---- design match with the hub (bytetrooper.github.io/builds) ---- */
+:root {
+  --color-paper: #08090b; --color-paper-2: #0e1116; --color-paper-3: #131820;
+  --color-ink: #eef2f6; --color-ink-2: #c9d3de; --color-muted: #a7b1bd;
+  --color-rule: #1d232d; --color-rule-2: #2a323d;
+  --color-accent: #4c8dff; --color-accent-ink: #04080f; --color-accent-soft: #16233b;
+  --color-focus: #4c8dff; --color-cool: #8fb6ff;
+  --radius-card: 10px; --radius-pill: 8px;
+  --font-body: ui-sans-serif, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: ui-monospace, Menlo, monospace;
+}
+body { background: #08090b; color: #eef2f6; line-height: 1.65; }
+.container { max-width: 960px; padding-inline: 24px; }
+h1 { font-size: clamp(1.8rem, 3.4vw, 2.4rem); letter-spacing: -0.03em; }
+h2 { font-size: clamp(1.25rem, 2.2vw, 1.6rem); letter-spacing: -0.02em; line-height: 1.2; }
+h3 { font-size: 1.1rem; }
+.kicker, .muted, .label, #status, #who { font-family: ui-monospace, Menlo, monospace; }
+a { color: #4c8dff; }
+.card { border: 1px solid var(--color-rule); border-radius: 10px; background: #0e1116; padding: 18px; }
+.card[data-job]:hover { border-color: #31404f; }
+.card strong { font-size: 1rem; }
+.pill { background: #131820; border: 1px solid var(--color-rule); border-radius: 4px; color: #a7b1bd; }
+button { background: var(--color-accent); color: #04080f; border-radius: 9px; min-height: 44px; font-weight: 600; }
+button:hover { background: var(--color-accent); filter: brightness(1.08); }
+input { background: #0e1116; border: 1px solid var(--color-rule); border-radius: 9px; color: #eef2f6; }
+input:focus-visible { outline: 2px solid #4c8dff; outline-offset: 1px; }
+footer.container { border-top: 1px solid var(--color-rule); margin-top: 56px; padding-top: 24px; font-family: ui-monospace, Menlo, monospace; font-size: 0.78rem; }
+
+/* the same bar as the hub */
+.snav { position: sticky; top: 0; z-index: 30; display: flex; gap: 22px; align-items: center;
+        padding: 12px 0 11px; margin-bottom: 8px; background: #08090b;
+        border-bottom: 1px solid var(--line, #1d232d); box-shadow: 0 1px 0 #1d232d;
+        font: 600 0.72rem/1 ui-monospace, Menlo, monospace; letter-spacing: 0.13em; text-transform: uppercase; }
+.snav .inner { display: flex; align-items: center; gap: 22px; width: 100%; max-width: 960px; margin-inline: auto; padding-inline: 24px; }
+.snav a { color: #7d8899; text-decoration: none; }
+.snav a:hover { color: #eef2f6; }
+.snav a.on, .snav a[aria-current="page"] { color: #eef4fb; }
+.snav .brand { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; color: #eef2f6; letter-spacing: 0.16em; }
+.snav .mark { width: 22px; height: 22px; border-radius: 4px; display: block; }
+@media (max-width: 700px) { .snav .inner { gap: 14px; padding-inline: 18px; } .snav a { font-size: 0.62rem; } }

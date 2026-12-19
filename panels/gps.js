@@ -1,0 +1,97 @@
+export const id = 'gps';
+export const title = 'Career GPS';
+export const subtitle = 'People who were where you are: where did they go next, how long it took, what they earn now, and which skills marked the jump.';
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s ?? '').trim().toLowerCase();
+const cap = s => s.replace(/\b\w/g, c => c.toUpperCase());
+const lpa = v => (v == null ? 'n/a' : `${Number(v).toFixed(1)} LPA`);
+
+// Current role: twin's current job, else its headline, else the commonest current title for this skill/exp band.
+async function currentRole({ profile, twin, sql, lit }) {
+  const cur = twin?.work_history?.find(w => w.is_current) ?? twin?.work_history?.[0];
+  if (cur?.designation || twin?.headline) return norm(cur?.designation || twin.headline);
+  if (!profile.skills.length) return 'software engineer';
+  const rows = await sql(`
+    SELECT LOWER(TRIM(ce.designation)) d, COUNT(DISTINCT ce.candidate_id) n
+    FROM candidate_experience ce
+    JOIN candidates c ON c.id = ce.candidate_id
+    JOIN candidate_skills cs ON cs.candidate_id = c.id
+    WHERE ce.is_current = 1 AND cs.skill IN (${profile.skills.map(lit).join(',')})
+      AND c.total_experience_yrs BETWEEN ${profile.exp - 1.5} AND ${profile.exp + 1.5}
+    GROUP BY d ORDER BY n DESC LIMIT 1`);
+  return rows[0]?.d ?? 'software engineer';
+}
+
+export async function render(el, ctx) {
+  const { profile, twin, sql, lit } = ctx;
+  const role = await currentRole(ctx);
+  const D = lit(role);
+  const exp = Number(twin?.total_experience_yrs ?? profile.exp) || 0;
+  const myCtc = Number(profile.ctc || twin?.current_ctc_lpa) || null;
+  const mySkills = new Set((twin?.skills ?? profile.skills).map(norm));
+
+  // Each person's role sequence; same-year rows have ambiguous order, so moves need a later start year.
+  const seq = `e AS (
+      SELECT candidate_id, LOWER(TRIM(designation)) d, start_year,
+        LEAD(LOWER(TRIM(designation))) OVER w nd, LEAD(start_year) OVER w ns
+      FROM candidate_experience
+      WHERE candidate_id IN (SELECT candidate_id FROM candidate_experience WHERE LOWER(TRIM(designation)) = ${D})
+      WINDOW w AS (PARTITION BY candidate_id ORDER BY start_year, id))`;
+
+  const [moves, stay] = await Promise.all([
+    sql(`WITH ${seq}
+      SELECT e.nd, COUNT(DISTINCT e.candidate_id) n, AVG(e.ns - e.start_year) yrs, AVG(c.current_ctc_lpa) ctc,
+        SUM(COUNT(DISTINCT e.candidate_id)) OVER () total
+      FROM e JOIN candidates c ON c.id = e.candidate_id
+      WHERE e.d = ${D} AND e.nd IS NOT NULL AND e.ns > e.start_year AND e.nd <> e.d AND LOCATE(e.nd, e.d) = 0
+      GROUP BY e.nd ORDER BY n DESC LIMIT 3`),
+    sql(`SELECT COUNT(*) n, AVG(c.current_ctc_lpa) ctc
+      FROM candidate_experience ce JOIN candidates c ON c.id = ce.candidate_id
+      WHERE ce.is_current = 1 AND LOWER(TRIM(ce.designation)) = ${D}
+        AND c.total_experience_yrs BETWEEN ${exp - 1.5} AND ${exp + 1.5}`),
+  ]);
+
+  const head = `<p>You now: <span class="pill">${esc(cap(role))}</span> <span class="pill">${exp} yrs</span>
+    ${myCtc ? `<span class="pill">${lpa(myCtc)}</span>` : ''}
+    <span class="muted">Peers still in this role at ${(exp - 1.5).toFixed(1)}–${(exp + 1.5).toFixed(1)} yrs: ${stay[0]?.n ?? 0}, avg ${lpa(stay[0]?.ctc)}.</span></p>`;
+
+  if (!moves.length) {
+    el.innerHTML = head + `<p class="muted">Not enough people in the data held "${esc(role)}" and moved on to chart a path.</p>`;
+    return;
+  }
+
+  // Skills over-represented among movers to each next role vs people still in the current role.
+  const skills = await sql(`WITH ${seq},
+    t AS (SELECT DISTINCT candidate_id, nd FROM e WHERE d = ${D} AND ns > start_year AND nd IN (${moves.map(m => lit(m.nd)).join(',')})),
+    tt AS (SELECT nd, COUNT(*) tot FROM t GROUP BY nd),
+    st AS (SELECT DISTINCT candidate_id FROM candidate_experience WHERE is_current = 1 AND LOWER(TRIM(designation)) = ${D}),
+    base AS (SELECT cs.skill, COUNT(*) / (SELECT COUNT(*) FROM st) p FROM st JOIN candidate_skills cs USING (candidate_id) GROUP BY cs.skill),
+    sk AS (SELECT t.nd, cs.skill, COUNT(*) n FROM t JOIN candidate_skills cs USING (candidate_id) GROUP BY t.nd, cs.skill),
+    r AS (SELECT sk.nd, sk.skill, sk.n / tt.tot pm, COALESCE(base.p, 0) ps,
+            ROW_NUMBER() OVER (PARTITION BY sk.nd ORDER BY sk.n / tt.tot - COALESCE(base.p, 0) DESC) rk
+          FROM sk JOIN tt USING (nd) LEFT JOIN base USING (skill) WHERE sk.n >= 3)
+    SELECT nd, skill, pm, ps FROM r WHERE rk <= 5 AND pm > ps ORDER BY nd, rk`);
+
+  const stayCtc = Number(stay[0]?.ctc) || null;
+  const cards = moves.map(m => {
+    const pct = Math.round((100 * m.n) / m.total);
+    const gain = stayCtc && m.ctc ? Math.round((100 * (m.ctc - stayCtc)) / stayCtc) : null;
+    const marks = skills.filter(s => s.nd === m.nd).map(s =>
+      `<span class="pill ${mySkills.has(norm(s.skill)) ? 'good' : ''}" title="${Math.round(100 * s.pm)}% of movers vs ${Math.round(100 * s.ps)}% of those who stayed">${esc(s.skill)}</span>`).join('');
+    return `<div class="card">
+      <div class="muted">→ next step</div>
+      <div class="big">${esc(cap(m.nd))}</div>
+      <p>${pct}% of moves <span class="muted">(${m.n} people)</span></p>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <p>Typical move after <b>${Number(m.yrs).toFixed(1)} yrs</b> in the role</p>
+      <p>Where it leads: <b>${lpa(m.ctc)}</b> today vs ${lpa(stayCtc)} for peers at your level who stayed
+        ${gain == null ? '' : `<span class="${gain >= 0 ? 'good' : 'bad'}">(${gain >= 0 ? '+' : ''}${gain}%)</span>`}</p>
+      <p class="muted">Movers' pay today, at their current experience; not the raise on switching.</p>
+      <p class="muted">Skills that mark the jump${marks ? '' : ': none stand out'}</p>${marks}
+    </div>`;
+  }).join('');
+
+  el.innerHTML = head + `<div class="cards">${cards}</div>
+    <p class="muted">Share = of ${moves[0].total} moves out of "${esc(role)}" to a different title in a later year (step-backs excluded). Pay = movers' current CTC. Green skills you already have.</p>`;
+}

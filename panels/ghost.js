@@ -1,0 +1,75 @@
+export const id = 'ghost';
+export const title = 'Ghost Index';
+export const subtitle = 'Employers rated by how they treat applicants: who never opens applications, who actually responds. Last 12 months.';
+
+// Data ends 15 Dec 2026; a literal date keeps the 1.4M-row scan well under the 10s limit.
+const SINCE = '2025-12-15';
+const MIN_APPS = 300;
+const MIN_APPS_STACK = 100;
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const n = x => Number(x).toLocaleString('en-IN');
+const cls = u => (u >= 95 ? 'bad' : u <= 50 ? 'good' : 'warn');
+
+const stats = (extraJoin = '') => `
+  SELECT j.company_id cid, COUNT(*) apps,
+    ROUND(100*AVG(a.status='Applied'),1) u, ROUND(100*AVG(a.status='Viewed'),1) v,
+    ROUND(100*AVG(a.status='Shortlisted'),1) sl, ROUND(100*AVG(a.status='Rejected'),1) rj
+  FROM applications a JOIN jobs j ON j.id = a.job_id ${extraJoin}
+  WHERE a.applied_on >= '${SINCE}' GROUP BY j.company_id`;
+
+const ranked = (order, extraJoin = '', min = MIN_APPS) => `
+  WITH s AS (${stats(extraJoin)} HAVING apps >= ${min}),
+  act AS (SELECT company_id cid, COUNT(*) active FROM jobs WHERE status='active' GROUP BY company_id)
+  SELECT c.name, s.*, act.active FROM s JOIN companies c ON c.id = s.cid JOIN act ON act.cid = s.cid
+  ORDER BY ${order} LIMIT 10`;
+
+function table(rows) {
+  if (!rows.length) return '<p class="muted">No companies at this volume.</p>';
+  return `<table><tr><th>Company</th><th>Apps</th><th>Untouched</th><th>Viewed</th><th>Shortlisted</th><th>Rejected</th><th>Active jobs</th></tr>
+    ${rows.map(r => `<tr><td>${esc(r.name)}</td><td>${n(r.apps)}</td><td class="${cls(r.u)}">${r.u}%</td>
+      <td>${r.v}%</td><td>${r.sl}%</td><td>${r.rj}%</td><td>${n(r.active)}</td></tr>`).join('')}</table>`;
+}
+
+export async function render(el, ctx) {
+  const skills = ctx.profile?.skills ?? [];
+  const skillJoin = skills.length
+    ? `JOIN (SELECT DISTINCT job_id FROM job_skills WHERE skill IN (${skills.map(ctx.lit).join(',')})) k ON k.job_id = a.job_id`
+    : '';
+  const GHOST = 's.u DESC, s.apps DESC', RESP = 's.u ASC, s.sl DESC';
+
+  const [[head], [cos], ghosts, resps, stack, stackResp, stackGhost] = await Promise.all([
+    ctx.sql(`SELECT COUNT(*) n, ROUND(100*AVG(status='Applied'),1) u FROM applications WHERE applied_on >= '${SINCE}'`),
+    ctx.sql(`SELECT COUNT(*) n, SUM(u = 100) zero FROM (${stats()} HAVING apps >= ${MIN_APPS}) t`),
+    ctx.sql(ranked(GHOST)),
+    ctx.sql(ranked(RESP)),
+    skillJoin ? ctx.sql(`SELECT COUNT(*) n, SUM(u >= 95) ghost, SUM(u <= 50) resp, ROUND(SUM(apps*u)/SUM(apps),1) wu, SUM(apps) apps
+      FROM (${stats(skillJoin)} HAVING apps >= ${MIN_APPS_STACK}) t`) : [],
+    skillJoin ? ctx.sql(ranked(RESP, skillJoin, MIN_APPS_STACK)) : [],
+    skillJoin ? ctx.sql(ranked(GHOST, skillJoin, MIN_APPS_STACK)) : [],
+  ]);
+
+  const st = stack[0];
+  const stackHtml = !skillJoin ? '<p class="muted">Add skills to your profile to see how employers hiring for your stack behave.</p>'
+    : !st?.n ? `<p class="muted">No employer had ${MIN_APPS_STACK}+ applications to ${esc(skills.join(', '))} jobs in the last 12 months.</p>`
+    : `<div class="cards">
+        <div class="card"><div class="big">${n(st.n)}</div><div class="muted">employers with ${MIN_APPS_STACK}+ applications to jobs needing ${esc(skills.join(', '))}</div></div>
+        <div class="card"><div class="big good">${n(st.resp)}</div><div class="muted">respond (open at least half of applications)</div></div>
+        <div class="card"><div class="big bad">${n(st.ghost)}</div><div class="muted">ghost (95%+ never opened)</div>
+          <div class="bar"><i style="width:${(100 * st.ghost / st.n).toFixed(1)}%;background:var(--bad)"></i></div></div>
+        <div class="card"><div class="big ${cls(st.wu)}">${st.wu}%</div><div class="muted">of ${n(st.apps)} applications for your stack never opened</div></div>
+      </div>
+      <h3>Best responders for your stack</h3>${table(stackResp.slice(0, 5))}
+      <h3>Worst ghosters for your stack</h3>${table(stackGhost.slice(0, 5))}`;
+
+  el.innerHTML = `
+    <div class="cards">
+      <div class="card"><div class="big bad">${head.u}%</div><div class="muted">of ${n(head.n)} applications in the last 12 months were never opened by a recruiter</div>
+        <div class="bar"><i style="width:${head.u}%;background:var(--bad)"></i></div></div>
+      <div class="card"><div class="big bad">${n(cos.zero)}</div><div class="muted">of ${n(cos.n)} employers with ${MIN_APPS}+ applications opened <b>none</b> of them</div></div>
+    </div>
+    <h3>For your stack</h3>${stackHtml}
+    <h3>Ghosters</h3><p class="muted">Highest share never opened; ${MIN_APPS}+ applications, still has active jobs.</p>${table(ghosts)}
+    <h3>Responders</h3><p class="muted">Lowest share never opened, then highest shortlist rate; ${MIN_APPS}+ applications, still has active jobs.</p>${table(resps)}
+    <p class="muted" style="font-size:12px">Company names are fictional in this dataset. Status is the recruiter's latest action on each application; "untouched" means it is still "Applied". Window: ${SINCE} to 15 Dec 2026.</p>`;
+}

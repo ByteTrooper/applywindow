@@ -4,6 +4,7 @@ export const subtitle = "Where you rank in this job’s real applicant pool.";
 export const proves = "Ranked against the people who actually applied, and what makes you rare.";
 
 const PROG = ['Shortlisted', 'Called', 'Downloaded'];
+const cap1 = s => s[0].toUpperCase() + s.slice(1);
 let cur = { el: null, ctx: null };
 let lastJob = null;
 let seq = 0; // newest analyse() wins; older ones drop their result
@@ -118,17 +119,19 @@ export async function analyse(el, ctx, jobId) {
   if (cnt(inA) < 5) { inA = r => r.status !== 'Rejected'; aKey = null; labels = ['Not rejected', 'Rejected']; }
   const P = poolRows.filter(inA), R = poolRows.filter(r => !inA(r));
   const nP = cnt(inA), nR = N - nP;
+  // name the recruiter actions actually present, e.g. 'downloaded', never 'progressed'
+  if (aKey) labels[0] = `the ${nP} applicants a recruiter ${[...new Set(P.map(r => r.status.toLowerCase()))].join(' or ')}`;
   let lifts = [];
-  let compare = '<p class="muted">Too few recruiter outcomes on this job to compare who progressed vs who did not.</p>';
+  let compare = '<p class="muted">Too few recruiter outcomes on this job to compare outcomes.</p>';
   if (nP >= 5 && nR >= 5) {
     const g = (rows, k, n) => rows.reduce((s, r) => s + num(r[k]) * num(r.n), 0) / n;
     lifts = sk.map(s => { const a = aKey ? s.haveProg : s.have - s.haveRej; return { ...s, p: pct(a, nP), r: pct(s.have - a, nR) }; }).filter(s => s.p - s.r >= 5).sort((a, b) => (b.p - b.r) - (a.p - a.r));
-    compare = `<table><tr><th></th><th>${labels[0]} (${nP})</th><th>${labels[1]} (${nR})</th></tr>
+    compare = `<table><tr><th></th><th>${aKey ? cap1(labels[0]) : `${labels[0]} (${nP})`}</th><th>${labels[1]} (${nR})</th></tr>
       <tr><td>Job skills matched</td><td>${g(P, 'ov', nP).toFixed(1)}</td><td>${g(R, 'ov', nR).toFixed(1)}</td></tr>
       <tr><td>Experience (yrs)</td><td>${g(P, 'exp', nP).toFixed(1)}</td><td>${g(R, 'exp', nR).toFixed(1)}</td></tr>
       <tr><td>Expected CTC (LPA)</td><td>${g(P, 'ectc', nP).toFixed(1)}</td><td>${g(R, 'ectc', nR).toFixed(1)}</td></tr>
       <tr><td>Notice (months)</td><td>${g(P, 'notice', nP).toFixed(1)}</td><td>${g(R, 'notice', nR).toFixed(1)}</td></tr></table>
-      ${lifts.length ? `<p>Skills more common in the ${labels[0].toLowerCase()} group: ${lifts.slice(0, 4).map(s => `<span class="pill">${esc(s.name)} ${s.p}% vs ${s.r}%</span>`).join(' ')}</p>` : ''}`;
+      ${lifts.length ? `<p>Skills more common among ${aKey ? labels[0] : labels[0].toLowerCase() + ' applicants'}: ${lifts.slice(0, 4).map(s => `<span class="pill">${esc(s.name)} ${s.p}% vs ${s.r}%</span>`).join(' ')}</p>` : ''}`;
   }
 
   const topRows = top?.results?.length
@@ -147,11 +150,11 @@ export async function analyse(el, ctx, jobId) {
   const lack = aKey && lifts.find(s => !s.mine);
   el.innerHTML = `${head}
     <p class="lead">${takeaway}</p>
-    ${lack ? `<p>What you lack: <b>${esc(lack.name)}</b>, on ${lack.p}% of the ${nP} ${labels[0].toLowerCase()} applicants vs ${lack.r}% of the rest, and not on your list.</p>` : ''}
+    ${lack ? `<p>What you lack: <b>${esc(lack.name)}</b>, on ${lack.p}% of ${labels[0]} vs ${lack.r}% of the rest, and not on your list.</p>` : ''}
     <p>${N} applicants: ${funnel}</p>
     <div class="cards">${cards.join('')}</div>
     <h3>What makes you rare</h3>${skillTable(rare, 'None of your skills are on this job’s list.')}
     <h3>What the pool has that you don't</h3>${skillTable(gaps.slice(0, 6), 'You cover every skill this job lists.')}
-    <h3>Who progressed vs who didn't</h3>${compare}
+    <h3>${aKey ? cap1(labels[0]) + ' vs the rest' : 'Not rejected vs rejected'}</h3>${compare}
     ${topRows ? `<h3>Top-ranked applicants</h3>${topRows}` : ''}`;
 }

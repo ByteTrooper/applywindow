@@ -64,8 +64,8 @@ async function render(profile, io, mode) {
   try { twin = await findTwin(profile, io); } catch { twinFailed = true; }
   if (mode === 'live' && twinFailed && demo) return showDemo('hirist did not answer, so this shows the recording instead.');
   $('#who').textContent = `${mode === 'demo' ? 'Sample profile' : 'Your profile'}: ${profile.skills.join(', ')}, ${profile.exp} yrs${profile.city ? ', ' + profile.city : ''}`;
-  const twinLine = twin ? `Data twin: candidate #${twin.id}, ${twin.headline}, ${twin.total_experience_yrs} yrs (fictional name).` : 'No close profile found; panels use your inputs only.';
-  const ctx = { profile, twin, lit, ...io };
+  const twinLine = twin ? `Data twin: candidate #${twin.id}, ${twin.headline}, ${twin.total_experience_yrs} yrs (fictional name). The twin is a different person from the profile: it supplies the comparison pool for Career GPS (its role and peers) and the match scores in Apply Window. Your Edge ranks the profile's own ${profile.exp} yrs against each job's real applicants.` : 'No close profile found; panels use your inputs only.';
+  const ctx = { profile, twin, lit, ...io, ranAt: mode === 'demo' ? `${demo.recorded} (recording)` : new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC' };
   if (mode === 'demo') demoCtx = ctx;
   let fellBack = 0, failed = 0;
   await Promise.allSettled(PANELS.map(async p => {

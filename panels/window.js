@@ -1,7 +1,7 @@
 export const id = 'window';
 export const title = 'Apply Window';
 export const subtitle = "Apply early, to companies that actually reply.";
-export const proves = "Five to send today and the ones to skip, each with a shortlist estimate from what the posting and company actually did.";
+export const proves = "Five to send today and the ones to skip, each with the chance a recruiter touches it and the company's measured shortlist rate.";
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pct = (x, d = 1) => `${(x * 100).toFixed(d)}%`;
@@ -54,7 +54,7 @@ function candidateSql(p, lit) {
 }
 
 function companySql(ids, today) {
-  return `SELECT j.company_id id, COUNT(*) n, AVG(a.status<>'Applied') resp
+  return `SELECT j.company_id id, COUNT(*) n, AVG(a.status<>'Applied') resp, AVG(a.status='Shortlisted') sl
     FROM applications a JOIN jobs j ON j.id=a.job_id
     WHERE j.company_id IN (${ids.join(',')}) AND a.applied_on >= DATE_SUB('${today}', INTERVAL 12 MONTH)
     GROUP BY j.company_id`;
@@ -71,7 +71,9 @@ function score(job, p, base, comp, match) {
   const n = comp ? +comp.n : 0, resp = comp ? +comp.resp : base.respondAll;
   const shrunk = (resp * n + base.respondAll * 20) / (n + 20);
   const compMult = Math.min(3, Math.max(0.1, shrunk / base.respondAll));
-  const chance = Math.min(0.5, bSl * fitMult * compMult);
+  // ranking only; never shown as a rate
+  const rank = bSl * fitMult * compMult;
+  const touch = shrunk, sl = comp ? +comp.sl : null;
   const skillShare = job.overlap / Math.max(1, p.skills.length);
   const fitScore = match?.score != null ? match.score / 100 : skillShare;
   const ghost = n >= 30 && resp <= 0.03;
@@ -89,7 +91,7 @@ function score(job, p, base, comp, match) {
     `exp ${fitKey === 'in' ? 'in range' : fitKey} (x${fitMult.toFixed(2)})`,
     comp ? `company responds to ${pct(resp, 0)} of ${n} apps (x${compMult.toFixed(2)}${compMult === 3 ? ', capped' : ''})` : `no recent company history (x1.00)`,
   ];
-  return { ...job, age, bucket, fitKey, chance, ev: chance * (0.5 + fitScore), fitScore, skip, reasons, resp, n, match };
+  return { ...job, age, bucket, fitKey, touch, sl, ev: rank * (0.5 + fitScore), fitScore, skip, reasons, resp, n, match };
 }
 
 const salary = (j, ctc) => j.sd == 1
@@ -100,11 +102,12 @@ function card(j, p, i) {
   return `<div class="card" data-job="${esc(j.id)}" data-title="${esc(j.title)}" data-company="${esc(j.company)}" style="cursor:pointer">
     <div class="muted">#${i + 1} &middot; ${esc(j.company)}</div>
     <strong>${esc(j.title)}</strong>
-    <div class="big ${j.chance >= 0.02 ? 'good' : j.chance >= 0.008 ? 'warn' : 'bad'}">${pct(j.chance)}</div>
-    <div class="muted">estimated shortlist rate</div>
+    <div class="big ${j.touch >= 0.5 ? 'good' : j.touch >= 0.2 ? 'warn' : 'bad'}">${pct(j.touch, 0)}</div>
+    <div class="muted">chance a recruiter touches this (company's last 12 months${j.n ? `, ${esc(j.n)} applications` : ', market average'}, small samples pulled to the market)</div>
+    <div>Measured shortlist rate: <b>${j.sl == null ? 'no recent data' : pct(j.sl)}</b> <span class="muted">(this company, last 12 months)</span></div>
     <div>${(j.matched || '').split(',').map(s => `<span class="pill">${esc(s)}</span>`).join(' ')}</div>
     <div>${salary(j, p.ctc)} &middot; ${esc(j.age)}d old &middot; ${esc(j.apps)} applicants &middot; ${esc(j.mn)}-${esc(j.mx)} yrs${j.match ? ` &middot; match ${esc(j.match.score)}/100` : ''}</div>
-    <ul class="muted">${j.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+    <div class="muted">Ranked by</div><ul class="muted">${j.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
   </div>`;
 }
 
@@ -130,8 +133,8 @@ export async function render(el, ctx) {
   const ratio = early && late && +late.sl > 0 ? `
       <div class="stat"><div class="big good">${(early.sl / late.sl).toFixed(0)}x</div><div class="label">higher shortlist rate when you apply within 2 days of posting than after 30 (${pct(+early.sl, 2)} vs ${pct(+late.sl, 2)})</div></div>` : '';
   el.innerHTML = `
-    <div class="stats"><div class="stat"><div class="big bad">${pct(base.untouched, 0)}</div><div class="label">of ${base.total.toLocaleString()} applications since 2014 never touched by a recruiter</div></div>${ratio}</div>
-    <p class="muted">"Today" = ${esc(base.today)}, the last day in the data. Estimate = shortlist rate by posting age x experience fit x this company's own response rate (last 12 months). It is not a model of hirist's decision: hirist's own screening does more than this, and we can't see inside it.
+    <div class="stats"><div class="stat"><div class="big bad">${pct(base.untouched, 0)}</div><div class="label">of ${base.total.toLocaleString()} applications since 2014 never got a recruiter action</div></div>${ratio}</div>
+    <p class="muted">"Today" = ${esc(base.today)}, the last day in the data. Touch = this company's share of applications with any recruiter action (last 12 months), small samples pulled toward the market. Shortlist = that company's measured shortlist rate, same window. Order = posting age x experience fit x company response; it is not a model of hirist's decision.
       Shortlist = recruiter status "Shortlisted". Applications dated before the job's posted_at (reposts) are left out of the age rates.</p>
     <h3>Apply today</h3>
     ${apply.length ? `<div class="cards">${apply.map((j, i) => card(j, p, i)).join('')}</div>` : '<p class="muted">Nothing clears the bar today. See the skip list.</p>'}

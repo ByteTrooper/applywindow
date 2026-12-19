@@ -81,9 +81,10 @@ export async function render(el, ctx) {
 
   const stayCtc = Number(stay[0]?.ctc) || null;
   const pctOf = m => Math.round((100 * m.n) / m.total);
+  const SMALL = 10; // below this, counts only: no percentage, no bar
   // One sentence, each clause only if the data has it.
   const top = moves[0];
-  const lead = `<p class="lead">${pctOf(top)}% of people who were ${esc(cap(role))} moved to ${esc(cap(top.nd))}`
+  const lead = `<p class="lead">${top.n} of ${top.total} people who were ${esc(cap(role))} moved to ${esc(cap(top.nd))}`
     + (top.yrs != null ? ` within ~${Number(top.yrs).toFixed(1)} years` : '')
     + (top.ctc != null ? `, now earning ~${Number(top.ctc).toFixed(1)} LPA` : '') + '.</p>';
   const cards = moves.map(m => {
@@ -92,14 +93,13 @@ export async function render(el, ctx) {
     const marks = skills.filter(s => s.nd === m.nd).map(s =>
       `<span class="pill ${mySkills.has(norm(s.skill)) ? 'good' : ''}" title="${Math.round(100 * s.pm)}% of movers vs ${Math.round(100 * s.ps)}% of those who stayed">${esc(s.skill)}</span>`).join('');
     return `<div class="card">
-      <div class="muted">→ next step</div>
+      <div class="muted">${m.n < SMALL ? 'next step' : '→ next step'}</div>
       <div class="big">${esc(cap(m.nd))}</div>
-      <p>${pct}% of people in the role <span class="muted">(${m.n} ${m.n === 1 ? 'person' : 'people'})</span></p>
-      <div class="bar"><i style="width:${pct}%" data-v="${pct}%"></i></div>
+      <p><b>${m.n} of ${m.total}</b> ${m.total === 1 ? 'person' : 'people'} moved to ${esc(cap(m.nd))}${m.n < SMALL ? '' : ` <span class="muted">(${pct}%)</span>`}</p>
+      ${m.n < SMALL ? '' : `<div class="bar"><i style="width:${pct}%" data-v="${pct}%"></i></div>`}
       ${m.yrs == null ? '' : `<p>Typical move after <b>${Number(m.yrs).toFixed(1)} yrs</b> in the role</p>`}
-      <p>Where it leads: <b>${lpa(m.ctc)}</b> today vs ${lpa(stayCtc)} for peers at your level who stayed
-        ${gain == null ? '' : `<span class="${gain >= 0 ? 'good' : 'bad'}">(${gain >= 0 ? '+' : ''}${gain}%)</span>`}</p>
-      <p class="muted">Movers' pay today, at their current experience; not the raise on switching.</p>
+      <p>Movers from this role earn <b>${m.ctc == null ? 'n/a' : Number(m.ctc).toFixed(1)} LPA</b> today against ${stayCtc == null ? 'n/a' : stayCtc.toFixed(1)} for peers who stayed${gain == null || m.n < SMALL ? '' : ` <span class="${gain >= 0 ? 'good' : 'bad'}">(${gain >= 0 ? '+' : ''}${gain}%)</span>`}.</p>
+      <p class="muted">That is who moved, not what moving pays.</p>
       <p class="muted">Skills that mark the jump${marks ? '' : ': none stand out'}</p>${marks}
     </div>`;
   }).join('');

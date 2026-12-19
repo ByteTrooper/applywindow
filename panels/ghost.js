@@ -4,6 +4,7 @@ export const subtitle = "Most applications are never opened.";
 export const proves = "Some big employers open none at all; the window and the counts are spelled out below.";
 
 const MIN_APPS = 300;
+const ALL_SQL = "SELECT COUNT(*) n, ROUND(100*AVG(status='Applied'),1) u, YEAR(MIN(applied_on)) y FROM applications";
 const MIN_APPS_STACK = 100;
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -47,7 +48,7 @@ export async function render(el, ctx) {
 
   const [[head], [all], [cos], ghosts, resps, stack, stackResp, stackGhost] = await Promise.all([
     ctx.sql(`SELECT COUNT(*) n, ROUND(100*AVG(status='Applied'),1) u FROM applications WHERE applied_on > '${since}'`),
-    ctx.sql(`SELECT COUNT(*) n, ROUND(100*AVG(status='Applied'),1) u, YEAR(MIN(applied_on)) y FROM applications`),
+    ctx.sql(ALL_SQL),
     ctx.sql(`SELECT COUNT(*) n, SUM(u = 100) zero, SUM(apps >= 500) n5, SUM(apps >= 500 AND u = 100) zero5 FROM (${stats(since)} HAVING apps >= ${MIN_APPS}) t`),
     ctx.sql(ranked(since, GHOST)),
     ctx.sql(ranked(since, RESP)),
@@ -73,8 +74,9 @@ export async function render(el, ctx) {
 
   el.innerHTML = `
     <div class="cards">
-      <div class="card"><div class="big bad">${head.u}%</div><div class="muted">of ${n(head.n)} applications in the 12 months to ${esc(win.mx)} were never opened by a recruiter; over all ${n(all.n)} applications since ${esc(all.y)} it is ${all.u}%.</div>
-        <div class="bar"><i style="width:${head.u}%" data-v="${head.u}%"></i></div></div>
+      <div class="card"><div class="big bad">${all.u}%</div><div class="muted">of all ${n(all.n)} applications since ${esc(all.y)} never got a recruiter action, and in the ${n(head.n)} of the last 12 months (to ${esc(win.mx)}) ${head.u}% were never opened at all.</div>
+        <div class="bar"><i style="width:${all.u}%" data-v="${all.u}%"></i></div>
+        <p class="muted"><code>${esc(ALL_SQL)}</code> run ${esc(ctx.ranAt ?? '')}</p></div>
       <div class="card"><div class="big bad">${n(cos.zero)}</div><div class="muted">${n(cos.zero)} of the ${n(cos.n)} companies that took ${MIN_APPS} or more applications in those 12 months opened <b>none</b> of them. At 500 or more it is ${n(cos.zero5)} of ${n(cos.n5)}. Counts can move by one or two at the window edge.</div></div>
     </div>
     <h3>For your stack</h3>${stackHtml}

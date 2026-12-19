@@ -1,7 +1,7 @@
 export const id = 'window';
 export const title = 'Apply Window';
 export const subtitle = "Apply early, to companies that actually reply.";
-export const proves = "Five to send today and the ones to skip, each with the chance a recruiter touches it and the company's measured shortlist rate.";
+export const proves = "Five to send today and the ones to skip, each with the chance of any recruiter action and the company's measured shortlist rate.";
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pct = (x, d = 1) => `${(x * 100).toFixed(d)}%`;
@@ -80,10 +80,10 @@ function score(job, p, base, comp, match) {
   const fu = base.fit.under?.sl, fi = base.fit.in?.sl;
   const underpays = p.ctc > 0 && job.sd == 1 && +job.smax > 0 && +job.smax < p.ctc;
 
-  const skip = ghost ? `company left ${pct(1 - resp, 0)} of ${n} applications untouched in 12 months`
+  const skip = ghost ? `company left ${pct(1 - resp, 0)} of ${n} applications still marked Applied, no recruiter action recorded in 12 months`
     : underpays ? `pays at most ${job.smax} LPA vs your ${p.ctc} LPA`
     : fitKey === 'under' ? `needs ${job.mn}+ yrs, you have ${p.exp}${fu != null && fi != null ? ` (shortlist ${pct(fu)} vs ${pct(fi)} in range)` : ''}`
-    : bucket === '30+' ? `posted ${age} days ago${b ? `; ${pct(+b.untouched, 0)} of late applications are never opened` : ''}`
+    : bucket === '30+' ? `posted ${age} days ago${b ? `; ${pct(+b.untouched, 0)} of late applications are still marked Applied, no recruiter action recorded` : ''}`
     : null;
 
   const reasons = [
@@ -103,7 +103,7 @@ function card(j, p, i) {
     <div class="muted">#${i + 1} &middot; ${esc(j.company)}</div>
     <strong>${esc(j.title)}</strong>
     <div class="big ${j.touch >= 0.5 ? 'good' : j.touch >= 0.2 ? 'warn' : 'bad'}">${pct(j.touch, 0)}</div>
-    <div class="muted">chance a recruiter touches this (company's last 12 months${j.n ? `, ${esc(j.n)} applications` : ', market average'}, small samples pulled to the market)</div>
+    <div class="muted">chance of any recruiter action (company's last 12 months${j.n ? `, ${esc(j.n)} applications` : ', market average'}, small samples pulled to the market)</div>
     <div>Measured shortlist rate: <b>${j.sl == null ? 'no recent data' : pct(j.sl)}</b> <span class="muted">(this company, last 12 months)</span></div>
     <div>${(j.matched || '').split(',').map(s => `<span class="pill">${esc(s)}</span>`).join(' ')}</div>
     <div>${salary(j, p.ctc)} &middot; ${esc(j.age)}d old &middot; ${esc(j.apps)} applicants &middot; ${esc(j.mn)}-${esc(j.mx)} yrs${j.match ? ` &middot; match ${esc(j.match.score)}/100` : ''}</div>
@@ -133,7 +133,7 @@ export async function render(el, ctx) {
   const ratio = early && late && +late.sl > 0 ? `
       <div class="stat"><div class="big good">${(early.sl / late.sl).toFixed(0)}x</div><div class="label">higher shortlist rate when you apply within 2 days of posting than after 30 (${pct(+early.sl, 2)} vs ${pct(+late.sl, 2)})</div></div>` : '';
   el.innerHTML = `
-    <div class="stats"><div class="stat"><div class="big bad">${pct(base.untouched, 0)}</div><div class="label">of ${base.total.toLocaleString()} applications since 2014 never got a recruiter action</div></div>${ratio}</div>
+    <div class="stats"><div class="stat"><div class="big bad">${pct(base.untouched, 0)}</div><div class="label">of ${base.total.toLocaleString()} applications since 2014 are still marked Applied, no recruiter action recorded</div></div>${ratio}</div>
     <p class="muted">"Today" = ${esc(base.today)}, the last day in the data. Touch = this company's share of applications with any recruiter action (last 12 months), small samples pulled toward the market. Shortlist = that company's measured shortlist rate, same window. Order = posting age x experience fit x company response; it is not a model of hirist's decision.
       Shortlist = recruiter status "Shortlisted". Applications dated before the job's posted_at (reposts) are left out of the age rates.</p>
     <h3>Apply today</h3>

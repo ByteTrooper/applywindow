@@ -1,7 +1,7 @@
 export const id = 'remote';
 export const title = 'Remote Edge';
 export const subtitle = "Remote shortlists for your stack, with and without the employer driving them.";
-export const proves = "Even without the one company that inflates the figure.";
+export const proves = "Remote against office shortlist rates, and how much one employer moves them.";
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const n = x => Number(x || 0).toLocaleString('en-US');
@@ -57,7 +57,7 @@ export async function render(el, ctx) {
   const lead = driven
     ? `Remote shortlists in this data are driven by one employer: ${rSl.toFixed(1)}% with ${esc(t0.co)}, ${rEx.toFixed(1)}% without, against ${oSl.toFixed(1)}% for office jobs (${stack}, ${x} yrs).`
     : multEx >= 1.2
-    ? `${t0 ? `One company inflates this: ${esc(t0.co)} shortlisted ${pct(t0.sl, t0.apps).toFixed(0)}% of its ${n(t0.apps)} remote applicants. Without it, ` : ''}remote jobs for ${stack} at ${x} yrs shortlisted ${rEx.toFixed(1)}% of applicants vs ${oSl.toFixed(1)}% for office jobs, a ${multEx.toFixed(1)}x higher shortlist rate (${mult.toFixed(1)}x with it)${city ? `, and they don't care that you're in ${esc(city)}` : ''}.`
+    ? `${t0 ? `One company inflates this: ${esc(t0.co)} shortlisted ${pct(t0.sl, t0.apps).toFixed(0)}% of its ${n(t0.apps)} remote applicants. Without it, ` : ''}remote jobs for ${stack} at ${x} yrs shortlisted ${rEx.toFixed(1)}% of applicants vs ${oSl.toFixed(1)}% for office jobs, a ${multEx.toFixed(1)}x higher shortlist rate (${mult.toFixed(1)}x with it).`
     : `For ${stack} at ${x} yrs, remote jobs shortlist ${rSl.toFixed(1)}% vs ${oSl.toFixed(1)}% for office: no real remote edge for this mix.`;
 
   const salRow = m => salBy[m] && +salBy[m].ns >= 5 ? `${salBy[m].sal} LPA <span class="muted">(${n(salBy[m].ns)} jobs)</span>` : '–';

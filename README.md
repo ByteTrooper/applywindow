@@ -1,6 +1,6 @@
 # Apply Window
 
-82% of the 1.41M applications in the hirist MCP dataset (Aug 2014 to Dec 2026) never got a recruiter action. Apply Window tells a techie
+82% of the 1.41M applications in the hirist MCP dataset (Aug 2014 to Dec 2026) are still marked Applied, no recruiter action recorded. Apply Window tells a techie
 which jobs to apply to today, which to skip, and why, using only real hirist data through the MCP.
 
 ## Panels
@@ -11,6 +11,7 @@ which jobs to apply to today, which to skip, and why, using only real hirist dat
 | Your Edge | Against a job's actual applicants: where you rank, what makes you rare, what you lack. |
 | Ghost Index | Companies ranked by whether they respond to applicants at all. |
 | Career GPS | People who were where you are: where they went next, how long it took, what they earn now. |
+| Remote Edge | Remote against office shortlist rates for your stack, with and without the one employer that moves them most. |
 | Skill Radar | Demand trend for each of your skills, and the one skill that opens the most extra jobs. |
 
 ## How it uses the hirist MCP
@@ -21,7 +22,7 @@ The page talks to `https://www.hirist.com/hiristTechground/mcp` directly from th
 `skill_market_insights`.
 
 Your typed profile is matched to its closest real candidate (the "data twin") so candidate-based
-tools work for anyone. Every number on the page is computed live; nothing is cached or invented.
+tools work for anyone. The page opens on a recording of hirist MCP calls made on 19 Dec 2026 (`demo.json`); 'Run live' with your key recomputes every number.
 No LLM in the request path.
 
 ## Run

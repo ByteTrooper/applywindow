@@ -1,7 +1,7 @@
 export const id = 'ghost';
 export const title = 'Ghost Index';
-export const subtitle = "Most applications are never opened.";
-export const proves = "Some big employers open none at all; the window and the counts are spelled out below.";
+export const subtitle = "Most applications are still marked Applied, no recruiter action recorded.";
+export const proves = "At some big employers every application is still marked Applied; the window and the counts are spelled out below.";
 
 const MIN_APPS = 300;
 const ALL_SQL = "SELECT COUNT(*) n, ROUND(100*AVG(status='Applied'),1) u, YEAR(MIN(applied_on)) y FROM applications";
@@ -27,7 +27,7 @@ const ranked = (since, order, extraJoin = '', min = MIN_APPS) => `
 
 function table(rows) {
   if (!rows.length) return '<p class="muted">No companies at this volume.</p>';
-  return `<table><tr><th>Company</th><th>Apps</th><th>Untouched</th><th>Viewed</th><th>Shortlisted</th><th>Rejected</th><th>Active jobs</th></tr>
+  return `<table><tr><th>Company</th><th>Apps</th><th>Still Applied</th><th>Viewed</th><th>Shortlisted</th><th>Rejected</th><th>Active jobs</th></tr>
     ${rows.map(r => `<tr><td>${esc(r.name)}</td><td>${n(r.apps)}</td><td class="${cls(r.u)}">${r.u}%</td>
       <td>${r.v}%</td><td>${r.sl}%</td><td>${r.rj}%</td><td>${n(r.active)}</td></tr>`).join('')}</table>`;
 }
@@ -63,10 +63,10 @@ export async function render(el, ctx) {
     : !st?.n ? `<p class="muted">No employer had ${MIN_APPS_STACK}+ applications to ${esc(skills.join(', '))} jobs in the last 12 months.</p>`
     : `<div class="cards">
         <div class="card"><div class="big">${n(st.n)}</div><div class="muted">employers with ${MIN_APPS_STACK}+ applications to jobs needing ${esc(skills.join(', '))}</div></div>
-        <div class="card"><div class="big good">${n(st.resp)}</div><div class="muted">respond (open at least half of applications)</div></div>
-        <div class="card"><div class="big bad">${n(st.ghost)}</div><div class="muted">ghost (95%+ never opened)</div>
+        <div class="card"><div class="big good">${n(st.resp)}</div><div class="muted">respond (recruiter action on at least half of applications)</div></div>
+        <div class="card"><div class="big bad">${n(st.ghost)}</div><div class="muted">ghost (95%+ still marked Applied)</div>
           <div class="bar"><i style="width:${(100 * st.ghost / st.n).toFixed(1)}%" data-v="${Math.round(100 * st.ghost / st.n)}%"></i></div></div>
-        <div class="card"><div class="big ${cls(st.wu)}">${st.wu}%</div><div class="muted">of ${n(st.apps)} applications for your stack never opened</div></div>
+        <div class="card"><div class="big ${cls(st.wu)}">${st.wu}%</div><div class="muted">of ${n(st.apps)} applications for your stack still marked Applied, no recruiter action recorded</div></div>
       </div>
       <h3>Companies that answer</h3>${short(stackResp)}
       <h3>Ghosts</h3>${short(stackGhost)}
@@ -74,13 +74,13 @@ export async function render(el, ctx) {
 
   el.innerHTML = `
     <div class="cards">
-      <div class="card"><div class="big bad">${all.u}%</div><div class="muted">of all ${n(all.n)} applications since ${esc(all.y)} never got a recruiter action, and in the ${n(head.n)} of the last 12 months (to ${esc(win.mx)}) ${head.u}% were never opened at all.</div>
+      <div class="card"><div class="big bad">${all.u}%</div><div class="muted">of all ${n(all.n)} applications since ${esc(all.y)} are still marked Applied, no recruiter action recorded; of the ${n(head.n)} in the last 12 months (to ${esc(win.mx)}) it is ${head.u}%.</div>
         <div class="bar"><i style="width:${all.u}%" data-v="${all.u}%"></i></div>
         <p class="muted"><code>${esc(ALL_SQL)}</code> run ${esc(ctx.ranAt ?? '')}</p></div>
-      <div class="card"><div class="big bad">${n(cos.zero)}</div><div class="muted">${n(cos.zero)} of the ${n(cos.n)} companies that took ${MIN_APPS} or more applications in those 12 months opened <b>none</b> of them. At 500 or more it is ${n(cos.zero5)} of ${n(cos.n5)}. Counts can move by one or two at the window edge.</div></div>
+      <div class="card"><div class="big bad">${n(cos.zero)}</div><div class="muted">${n(cos.zero)} of the ${n(cos.n)} companies that took ${MIN_APPS} or more applications in those 12 months left <b>every one</b> still marked Applied. At 500 or more it is ${n(cos.zero5)} of ${n(cos.n5)}. Counts can move by one or two at the window edge.</div></div>
     </div>
     <h3>For your stack</h3>${stackHtml}
-    <h3>Ghosters</h3><p class="muted">Highest share never opened; ${MIN_APPS}+ applications, still has active jobs.</p>${table(ghosts)}
-    <h3>Responders</h3><p class="muted">Lowest share never opened, then highest shortlist rate; ${MIN_APPS}+ applications, still has active jobs.</p>${table(resps)}
-    <p class="muted">Company names are fictional in this dataset. Status is the recruiter's latest action on each application; "untouched" means it is still "Applied". Window: after ${esc(since)} to ${esc(win?.mx)} (latest date in the data).</p>`;
+    <h3>Ghosters</h3><p class="muted">Highest share still marked Applied; ${MIN_APPS}+ applications, still has active jobs.</p>${table(ghosts)}
+    <h3>Responders</h3><p class="muted">Lowest share still marked Applied, then highest shortlist rate; ${MIN_APPS}+ applications, still has active jobs.</p>${table(resps)}
+    <p class="muted">Company names are fictional in this dataset. Status is the recruiter's latest action on each application; "Still Applied" means no recruiter action is recorded. Window: after ${esc(since)} to ${esc(win?.mx)} (latest date in the data).</p>`;
 }

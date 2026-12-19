@@ -74,7 +74,7 @@ export async function render(el, ctx) {
     <div class="cards">
       <div class="card"><div class="big bad">${head.u}%</div><div class="muted">of ${n(head.n)} applications in the 12 months to ${esc(win.mx)} were never opened by a recruiter; over all ${n(all.n)} applications since ${esc(all.y)} it is ${all.u}%.</div>
         <div class="bar"><i style="width:${head.u}%;background:var(--bad)"></i></div></div>
-      <div class="card"><div class="big bad">${n(cos.zero)}</div><div class="muted">of the ${n(cos.n)} companies that took ${MIN_APPS} or more applications in those 12 months opened <b>none</b> of them. At 500 or more it is ${n(cos.zero5)} of ${n(cos.n5)}.</div></div>
+      <div class="card"><div class="big bad">${n(cos.zero)}</div><div class="muted">${n(cos.zero)} of the ${n(cos.n)} companies that took ${MIN_APPS} or more applications in those 12 months opened <b>none</b> of them. At 500 or more it is ${n(cos.zero5)} of ${n(cos.n5)}. Counts can move by one or two at the window edge.</div></div>
     </div>
     <h3>For your stack</h3>${stackHtml}
     <h3>Ghosters</h3><p class="muted">Highest share never opened; ${MIN_APPS}+ applications, still has active jobs.</p>${table(ghosts)}

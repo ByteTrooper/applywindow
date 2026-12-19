@@ -11,12 +11,11 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="bar-top">
+<header class="hero">
   <div class="container">
-    <div class="brand">
-      <h1>Apply Window</h1>
-      <p class="tag">82% of hirist applications since 2014 were never opened. Apply where it counts, today.</p>
-    </div>
+    <h1>Apply Window</h1>
+    <p class="answer">Where to apply today, and where not to.</p>
+    <p id="who">Sample profile: Python, Generative AI, LLM, 5 yrs, Bangalore</p>
     <p id="status" role="status" aria-live="polite">Loading the recording…</p>
     <details id="live">
       <summary>Run live with your own key</summary>
@@ -30,10 +29,12 @@
       </form>
       <p class="muted">The key stays in this tab’s memory; reload wipes it. If hirist throttles or times out, panels fall back to the recording.</p>
     </details>
-    <nav id="nav"></nav>
   </div>
 </header>
-<main id="panels" class="container"></main>
+<div class="layout container">
+  <nav id="nav" aria-label="Panels"></nav>
+  <main id="panels"></main>
+</div>
 <footer class="container muted">
   <p>Research hub: <a href="https://bytetrooper.github.io/builds/">bytetrooper.github.io/builds</a></p>
   <p>Company, institute and person names in the hirist data are fictional; jobs, skills, salaries and outcomes are real.</p>

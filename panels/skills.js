@@ -1,6 +1,7 @@
 export const id = 'skills';
 export const title = 'Skill Radar';
-export const subtitle = 'Whether your stack is rising, and the one skill that opens the most jobs next.';
+export const subtitle = "Whether your stack is rising, and what to add next.";
+export const proves = "Demand trend for each skill, and the one skill that opens the most jobs.";
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = (x, d = 1) => (x == null || isNaN(x) ? '–' : Number(x).toFixed(d));

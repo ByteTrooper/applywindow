@@ -1,6 +1,7 @@
 export const id = 'edge';
 export const title = 'Your Edge';
-export const subtitle = 'Where you rank against the people who really applied to this job, and what makes you rare.';
+export const subtitle = "Where you rank in this job’s real applicant pool.";
+export const proves = "Ranked against the people who actually applied, and what makes you rare.";
 
 const PROG = ['Shortlisted', 'Called', 'Downloaded'];
 let cur = { el: null, ctx: null };
@@ -95,7 +96,7 @@ export async function analyse(el, ctx, jobId) {
   const band = me.ctc > num(job.max_salary_lpa) ? ['bad', 'above band'] : me.ctc < num(job.min_salary_lpa) ? ['good', 'below band'] : ['good', 'inside band'];
   const avg = k => poolRows.reduce((s, r) => s + num(r[k]) * num(r.n), 0) / N;
   const cls = p => (p >= 60 ? 'good' : p >= 35 ? 'warn' : 'bad');
-  const card = (label, big, p, note) => `<div class="card"><div class="muted">${label}</div><div class="big ${cls(p)}">${big}</div><div class="bar"><i style="width:${p}%"></i></div><div class="muted">${note}</div></div>`;
+  const card = (label, big, p, note) => `<div class="card"><div class="big ${cls(p)}">${big}</div><div class="label">${label}</div><div class="bar"><i style="width:${p}%" data-v="${Math.round(p)}%"></i></div><div class="muted">${note}</div></div>`;
   const cards = [
     card('Skill overlap', `${myOv}/${jobSkills.length}`, ovBeat, `beats ~${ovBeat}% of applicants (avg ${avg('ov').toFixed(1)})`),
     card('Experience', `${esc(me.exp)} yrs`, expBeat, `more than ${expBeat}% (avg ${avg('exp').toFixed(1)} yrs)`),

@@ -1,6 +1,7 @@
 export const id = 'gps';
 export const title = 'Career GPS';
-export const subtitle = 'Where people in your role actually went next, how long it took, and what they earn now.';
+export const subtitle = "Where people in your role actually went next.";
+export const proves = "Real moves, how long they took, and what those people earn now.";
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = s => String(s ?? '').trim().toLowerCase();
@@ -94,7 +95,7 @@ export async function render(el, ctx) {
       <div class="muted">→ next step</div>
       <div class="big">${esc(cap(m.nd))}</div>
       <p>${pct}% of people in the role <span class="muted">(${m.n} ${m.n === 1 ? 'person' : 'people'})</span></p>
-      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="bar"><i style="width:${pct}%" data-v="${pct}%"></i></div>
       ${m.yrs == null ? '' : `<p>Typical move after <b>${Number(m.yrs).toFixed(1)} yrs</b> in the role</p>`}
       <p>Where it leads: <b>${lpa(m.ctc)}</b> today vs ${lpa(stayCtc)} for peers at your level who stayed
         ${gain == null ? '' : `<span class="${gain >= 0 ? 'good' : 'bad'}">(${gain >= 0 ? '+' : ''}${gain}%)</span>`}</p>

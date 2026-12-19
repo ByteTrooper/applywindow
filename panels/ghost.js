@@ -1,6 +1,7 @@
 export const id = 'ghost';
 export const title = 'Ghost Index';
-export const subtitle = 'Most applications are never opened, and some big employers open none at all.';
+export const subtitle = "Most applications are never opened.";
+export const proves = "Some big employers open none at all; the window and the counts are spelled out below.";
 
 const MIN_APPS = 300;
 const MIN_APPS_STACK = 100;
@@ -63,7 +64,7 @@ export async function render(el, ctx) {
         <div class="card"><div class="big">${n(st.n)}</div><div class="muted">employers with ${MIN_APPS_STACK}+ applications to jobs needing ${esc(skills.join(', '))}</div></div>
         <div class="card"><div class="big good">${n(st.resp)}</div><div class="muted">respond (open at least half of applications)</div></div>
         <div class="card"><div class="big bad">${n(st.ghost)}</div><div class="muted">ghost (95%+ never opened)</div>
-          <div class="bar"><i style="width:${(100 * st.ghost / st.n).toFixed(1)}%;background:var(--bad)"></i></div></div>
+          <div class="bar"><i style="width:${(100 * st.ghost / st.n).toFixed(1)}%" data-v="${Math.round(100 * st.ghost / st.n)}%"></i></div></div>
         <div class="card"><div class="big ${cls(st.wu)}">${st.wu}%</div><div class="muted">of ${n(st.apps)} applications for your stack never opened</div></div>
       </div>
       <h3>Companies that answer</h3>${short(stackResp)}
@@ -73,7 +74,7 @@ export async function render(el, ctx) {
   el.innerHTML = `
     <div class="cards">
       <div class="card"><div class="big bad">${head.u}%</div><div class="muted">of ${n(head.n)} applications in the 12 months to ${esc(win.mx)} were never opened by a recruiter; over all ${n(all.n)} applications since ${esc(all.y)} it is ${all.u}%.</div>
-        <div class="bar"><i style="width:${head.u}%;background:var(--bad)"></i></div></div>
+        <div class="bar"><i style="width:${head.u}%" data-v="${head.u}%"></i></div></div>
       <div class="card"><div class="big bad">${n(cos.zero)}</div><div class="muted">${n(cos.zero)} of the ${n(cos.n)} companies that took ${MIN_APPS} or more applications in those 12 months opened <b>none</b> of them. At 500 or more it is ${n(cos.zero5)} of ${n(cos.n5)}. Counts can move by one or two at the window edge.</div></div>
     </div>
     <h3>For your stack</h3>${stackHtml}

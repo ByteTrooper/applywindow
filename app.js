@@ -63,6 +63,7 @@ async function render(profile, io, mode) {
   let twin = null, twinFailed = false;
   try { twin = await findTwin(profile, io); } catch { twinFailed = true; }
   if (mode === 'live' && twinFailed && demo) return showDemo('hirist did not answer, so this shows the recording instead.');
+  $('#who').textContent = `${mode === 'demo' ? 'Sample profile' : 'Your profile'}: ${profile.skills.join(', ')}, ${profile.exp} yrs${profile.city ? ', ' + profile.city : ''}`;
   const twinLine = twin ? `Data twin: candidate #${twin.id}, ${twin.headline}, ${twin.total_experience_yrs} yrs (fictional name).` : 'No close profile found; panels use your inputs only.';
   const ctx = { profile, twin, lit, ...io };
   if (mode === 'demo') demoCtx = ctx;
@@ -83,7 +84,7 @@ async function render(profile, io, mode) {
     } finally { body.removeAttribute('aria-busy'); }
   }));
   const secs = ((performance.now() - t0) / 1000).toFixed(1);
-  const lead = mode === 'demo' ? `${RECORDED} Sample profile: ${profile.skills.join(', ')}, ${profile.exp} yrs, ${profile.city}.`
+  const lead = mode === 'demo' ? RECORDED
     : `Live from hirist in ${secs} s.`;
   const tail = fellBack ? ` hirist did not answer for ${fellBack} panel${fellBack > 1 ? 's' : ''}; ${fellBack > 1 ? 'they show' : 'it shows'} the recording instead.` : failed ? ` ${failed} panel${failed > 1 ? 's' : ''} could not load.` : '';
   $('#status').textContent = `${lead} ${twinLine}${tail}`;
@@ -110,9 +111,13 @@ async function run(e) {
 }
 
 // Build one section per panel.
-$('#panels').innerHTML = PANELS.map(p =>
-  `<section id="${p.id}" class="panel"><h2>${p.title}</h2><p class="sub">${p.subtitle ?? ''}</p><div class="body"><p class="muted">Loading…</p></div></section>`).join('');
-$('#nav').innerHTML = PANELS.map(p => `<a href="#${p.id}">${p.title}</a>`).join('');
+const num = i => String(i + 1).padStart(2, '0');
+$('#panels').innerHTML = PANELS.map((p, i) =>
+  `<section id="${p.id}" class="panel"><p class="kicker">${num(i)} ${p.title}</p><h2>${p.subtitle}</h2><p class="sub">${p.proves}</p><div class="body"><p class="muted">Loading…</p></div></section>`).join('');
+$('#nav').innerHTML = PANELS.map((p, i) => `<a href="#${p.id}"><span>${num(i)}</span> ${p.title}</a>`).join('');
+// one fade-up per panel as it scrolls in
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }));
+document.querySelectorAll('.panel').forEach(s => io.observe(s));
 $('#profile').addEventListener('submit', run);
 fetch('demo.json').then(r => r.json()).then(d => { demo = d; return showDemo(); })
   .catch(() => { $('#status').textContent = 'Enter a hirist MCP key below and press Run live.'; });

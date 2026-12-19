@@ -16,6 +16,7 @@ async function rpc(method, params, tries = 3) {
       'Authorization': `Bearer ${key}`,
     },
     body: JSON.stringify({ jsonrpc: '2.0', id, method, params }),
+    signal: AbortSignal.timeout(25000), // a stalled call must not freeze the page
   });
   // Five panels query at once; back off on rate limits instead of failing the demo.
   if (res.status === 429 && tries > 1) {

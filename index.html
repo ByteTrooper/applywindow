@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Apply Window</title>
-<meta name="description" content="Which jobs to apply to today, the ones to skip, and why,, from real hirist application outcomes.">
+<meta name="description" content="Which jobs to apply to today, the ones to skip, and why, from real hirist application outcomes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500&family=Host+Grotesk:wght@400;500&display=swap">
@@ -18,14 +18,14 @@
       <p class="tag">82% of applications are never touched. Apply where it counts, today.</p>
     </div>
     <form id="profile">
-      <label>hirist MCP key <input id="key" type="password" autocomplete="off" required></label>
-      <label>Skills <input id="skills" value="Python, Generative AI, LLM" required></label>
-      <label>Experience (yrs) <input id="exp" type="number" step="0.5" value="5" required></label>
+      <label>hirist MCP key <input id="key" type="password" autocomplete="off" placeholder="tg_…" aria-describedby="status" required></label>
+      <label>Skills <input id="skillset" value="Python, Generative AI, LLM" placeholder="comma-separated" required></label>
+      <label>Experience (yrs) <input id="exp" type="number" step="0.5" min="0" max="40" value="5" required></label>
       <label>City <input id="city" value="Bangalore"></label>
-      <label>Expected CTC (LPA) <input id="ctc" type="number" value="30"></label>
-      <button>Show my window</button>
+      <label>Expected CTC (LPA) <input id="ctc" type="number" min="0" value="30"></label>
+      <button type="submit">Show my window</button>
     </form>
-    <p id="status" class="muted">Key stays in this tab’s memory. Reload wipes it. People and company names in the data are fictional.</p>
+    <p id="status" class="muted" role="status" aria-live="polite">You get 5 jobs to apply to today, the ones to skip, and how you rank against real applicants, all computed live from hirist data. Key stays in this tab’s memory; reload wipes it. People and company names are fictional.</p>
     <nav id="nav"></nav>
   </div>
 </header>

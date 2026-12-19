@@ -46,7 +46,7 @@ export async function analyse(el, ctx, jobId) {
   const mine = me.skills.length ? me.skills.map(ctx.lit).join(',') : "''";
   const prog = PROG.map(ctx.lit).join(',');
 
-  const [job, skillRows, poolRows, top] = await Promise.all([
+  const res = await Promise.all([
     ctx.tool('get_job', { job_id: jobId }),
     ctx.sql(`SELECT s.skill, COUNT(*) have, SUM(a.status IN (${prog})) have_prog, SUM(a.status='Rejected') have_rej
       FROM job_skills s JOIN applications a ON a.job_id=s.job_id
@@ -66,11 +66,14 @@ export async function analyse(el, ctx, jobId) {
       CROSS JOIN (SELECT COUNT(*) ov FROM job_skills WHERE job_id=${jobId} AND skill IN (${mine})) m
       WHERE a.job_id=${jobId} GROUP BY a.status ORDER BY n DESC`),
     ctx.tool('match_candidates_to_job', { job_id: jobId, only_applicants: true, limit: 5 }).catch(() => null),
-  ]);
+  ]).catch(e => { if (my === seq) throw e; });
+  // a newer job click owns the panel; drop this result or error
   if (my !== seq) return;
+  const [job, skillRows, poolRows, top] = res;
 
+  const hidden = Number(job.salary_disclosed) !== 1; // get_job returns a band even when the employer hides it
   const N = poolRows.reduce((s, r) => s + num(r.n), 0);
-  const head = `<p><b>${esc(job.title)}</b> at ${esc(job.company)} · band ${esc(job.min_salary_lpa)}–${esc(job.max_salary_lpa)} LPA · ${esc(job.min_experience_yrs)}–${esc(job.max_experience_yrs)} yrs</p>`;
+  const head = `<p><b>${esc(job.title)}</b> at ${esc(job.company)} · ${hidden ? 'salary hidden' : `band ${esc(job.min_salary_lpa)}–${esc(job.max_salary_lpa)} LPA`} · ${esc(job.min_experience_yrs)}–${esc(job.max_experience_yrs)} yrs</p>`;
   if (!N) { el.innerHTML = head + '<p class="muted">No applicants in the data for this job yet: you would be first in line.</p>'; return; }
 
   const sum = k => poolRows.reduce((s, r) => s + num(r[k]), 0);
@@ -97,7 +100,7 @@ export async function analyse(el, ctx, jobId) {
     card('Skill overlap', `${myOv}/${jobSkills.length}`, ovBeat, `beats ~${ovBeat}% of applicants (avg ${avg('ov').toFixed(1)})`),
     card('Experience', `${esc(me.exp)} yrs`, expBeat, `more than ${expBeat}% (avg ${avg('exp').toFixed(1)} yrs)`),
   ];
-  if (me.ctc > 0) cards.push(card('Expected CTC', `${esc(me.ctc)} LPA`, ctcCheaper, `${ctcCheaper}% ask more · <span class="${band[0]}">${band[1]}</span> · pool avg ${avg('ectc').toFixed(1)}`));
+  if (me.ctc > 0) cards.push(card('Expected CTC', `${esc(me.ctc)} LPA`, ctcCheaper, `${ctcCheaper}% ask more ${hidden ? '' : ` · <span class="${band[0]}">${band[1]}</span>`} · pool avg ${avg('ectc').toFixed(1)}`));
   if (me.notice != null) {
     const p = pct(sum('notice_gt'), sum('notice_n'));
     cards.push(card('Notice period', me.notice ? `${me.notice} mo` : 'Immediate', p, `${p}% have longer notice (avg ${avg('notice').toFixed(1)} mo)`));

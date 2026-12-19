@@ -58,7 +58,7 @@ export async function render(el, ctx) {
   ]);
 
   const head = `<p>You now: <span class="pill">${esc(cap(role))}</span> <span class="pill">${exp} yrs</span>
-    ${myCtc ? `<span class="pill">${lpa(myCtc)}</span>` : ''}
+    ${myCtc ? `<span class="pill">${profile.ctc ? 'expects ' : ''}${lpa(myCtc)}</span>` : ''}
     <span class="muted">Peers still in this role at ${lo.toFixed(1)}–${hi.toFixed(1)} yrs: ${stay[0]?.n ?? 0}, avg ${lpa(stay[0]?.ctc)}.</span></p>`;
 
   if (!moves.length) {

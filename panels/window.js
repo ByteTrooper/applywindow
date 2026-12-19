@@ -1,6 +1,6 @@
 export const id = 'window';
 export const title = 'Apply Window';
-export const subtitle = 'The 5 jobs worth applying to today, the ones to skip, and why. Odds come from 1.4M real application outcomes.';
+export const subtitle = 'The 5 jobs worth applying to today, the ones to skip, and why. Odds come from real hirist application outcomes.';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pct = (x, d = 1) => `${(x * 100).toFixed(d)}%`;
@@ -60,7 +60,7 @@ function companySql(ids, today) {
 }
 
 function score(job, p, base, comp, match) {
-  const age = Math.max(0, Math.round((Date.parse(base.today) - Date.parse(job.posted)) / 864e5));
+  const age = Math.max(0, Math.round((Date.parse(base.today) - Date.parse(job.posted)) / 864e5)) || 0;
   const bucket = bucketOf(age);
   // a bucket can be missing from the live rates; fall back to the overall shortlist rate
   const b = base.age[bucket], bSl = b ? +b.sl : base.slAll;
@@ -127,8 +127,8 @@ export async function render(el, ctx) {
 
   const early = base.age['0-2'], late = base.age['30+'];
   const ratio = early && late && +late.sl > 0 ? `
-      Apply within 2 days of posting and your shortlist odds are <span class="big good">${(early.sl / late.sl).toFixed(0)}x</span>
-      better than after 30 days (${pct(+early.sl, 2)} vs ${pct(+late.sl, 2)}).` : '';
+      Apply within 2 days of posting and the shortlist rate was <span class="big good">${(early.sl / late.sl).toFixed(0)}x</span>
+      higher than after 30 days (${pct(+early.sl, 2)} vs ${pct(+late.sl, 2)}).` : '';
   el.innerHTML = `
     <p><span class="big bad">${pct(base.untouched, 0)}</span> of ${base.total.toLocaleString()} applications were never touched by a recruiter.${ratio}</p>
     <p class="muted">"Today" = ${esc(base.today)}, the last day in the data. Chance = base rate by posting age x experience fit x company responsiveness (last 12 months).

@@ -11,7 +11,7 @@
 }
 
 /* top bar */
-.bar-top { position: sticky; top: 0; z-index: 5; background: var(--color-paper-3); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.bar-top { background: var(--color-paper-3); border-bottom: var(--rule-hair) solid var(--color-rule); }
 .bar-top .container, main.container { max-width: 1280px; padding-inline: var(--space-lg); }
 .bar-top .container { display: grid; gap: var(--space-sm); padding-block: var(--space-md); }
 .brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-xs) var(--space-md); }
@@ -23,7 +23,7 @@ label { display: grid; gap: var(--space-2xs); font-size: var(--text-sm); font-we
 input { min-width: 120px; height: 40px; padding: 0 var(--space-sm); background: var(--color-paper); color: var(--color-ink); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-pill); transition: border-color var(--dur-micro) var(--ease-out); }
 input:hover { border-color: var(--color-muted); }
 input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
-#skills { min-width: 280px; }
+#skillset { min-width: 280px; }
 #exp, #ctc { min-width: 96px; width: 96px; font-family: var(--font-outlier); font-variant-numeric: tabular-nums; }
 button { height: 40px; padding: 0 var(--space-md); background: var(--color-accent); color: var(--color-accent-ink); border: 0; border-radius: var(--radius-pill); font-weight: 500; cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
 button:hover { background: color-mix(in oklab, var(--color-accent) 88%, var(--color-ink)); }
@@ -41,16 +41,22 @@ nav:empty { display: none; }
 /* panels: one surface, the queue and Edge side by side */
 #panels { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-md); padding-block: var(--space-lg) var(--space-2xl); }
 @media (min-width: 72rem) {
+  /* sticky only where the bar is short; on phones it would eat half the screen */
+  .bar-top { position: sticky; top: 0; z-index: 5; }
+  #panels > .panel { scroll-margin-top: 232px; }
   #panels { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; }
-  #panels > #ghost, #panels > #gps, #panels > #skills { grid-column: 1 / -1; }
+  #panels > #ghost, #panels > #gps, #panels > #skills, #panels > #remote { grid-column: 1 / -1; }
 }
-.panel { background: var(--color-paper-2); color: var(--color-ink); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); padding: var(--space-lg); scroll-margin-top: 180px; min-width: 0; }
+.panel { background: var(--color-paper-2); color: var(--color-ink); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); padding: var(--space-lg); scroll-margin-top: var(--space-md); min-width: 0; }
 .panel h2 { font-size: var(--text-xl); }
 .panel h3, .panel h4 { margin: var(--space-lg) 0 var(--space-xs); font-family: var(--font-display); font-size: var(--text-md); font-weight: 500; color: var(--color-ink); letter-spacing: 0; }
 .sub { margin: var(--space-2xs) 0 var(--space-md); color: var(--color-muted); font-size: var(--text-sm); max-width: 70ch; }
 .body p { margin-block: var(--space-xs); color: var(--color-ink-2); }
 .muted, .body p.muted { color: var(--color-muted); font-size: var(--text-sm); }
 .err, .body p.err { color: var(--color-bad); }
+.loading { animation: pulse 1.4s var(--ease-in-out) infinite alternate; }
+@keyframes pulse { to { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .loading { animation: none; } }
 .good { color: var(--color-ok); } .warn { color: var(--color-accent); } .bad { color: var(--color-bad); }
 
 /* tables */
@@ -73,4 +79,4 @@ tr:hover td { background: var(--color-paper); }
 .bar > i { display: block; height: 100%; background: var(--color-cool); }
 svg polyline { stroke: var(--color-cool); }
 
-@media (max-width: 40rem) { .panel { padding: var(--space-md); } #skills { min-width: 100%; } }
+@media (max-width: 40rem) { .panel { padding: var(--space-md); } #skillset { min-width: 100%; } form > label:has(#key), form > label:has(#skillset) { flex: 1 1 100%; } form > label, form > button { flex: 1 1 40%; } #city, #exp, #ctc { min-width: 0; width: 100%; } }

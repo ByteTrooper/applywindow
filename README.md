@@ -1,6 +1,6 @@
 # Apply Window
 
-82% of the 1.41M applications on hirist never get a recruiter action. Apply Window tells a techie
+82% of the 1.41M applications in the hirist MCP dataset never get a recruiter action. Apply Window tells a techie
 which jobs to apply to today, which to skip, and why, using only real hirist data through the MCP.
 
 ## Panels
@@ -17,8 +17,8 @@ which jobs to apply to today, which to skip, and why, using only real hirist dat
 
 The page talks to `https://www.hirist.com/hiristTechground/mcp` directly from the browser
 (JSON-RPC over Streamable HTTP, `mcp.js`, no SDK, no backend). Tools used:
-`run_sql`, `get_candidate`, `match_jobs_to_candidate`, `match_candidates_to_job`, `search_jobs`,
-`get_job`, `list_applications`, `skill_market_insights`, `talent_flow`, `list_reference_data`.
+`run_sql`, `get_candidate`, `match_jobs_to_candidate`, `match_candidates_to_job`, `get_job`,
+`skill_market_insights`.
 
 Your typed profile is matched to its closest real candidate (the "data twin") so candidate-based
 tools work for anyone. Every number on the page is computed live; nothing is cached or invented.

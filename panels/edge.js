@@ -5,11 +5,12 @@ export const subtitle = 'You vs the people who actually applied to this job: whe
 const PROG = ['Shortlisted', 'Called', 'Downloaded'];
 let cur = { el: null, ctx: null };
 let lastJob = null;
+let seq = 0; // newest analyse() wins; older ones drop their result
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
 const num = x => Number(x) || 0;
-const noticeMonths = n => (n == null ? null : /^imm/i.test(n) ? 0 : parseInt(n, 10));
+const noticeMonths = n => { if (n == null) return null; if (/^imm/i.test(n)) return 0; const v = parseInt(n, 10); return Number.isFinite(v) ? v : null; };
 const NOTICE_SQL = "CASE WHEN c.notice_period LIKE 'Imm%' THEN 0 ELSE CAST(c.notice_period AS UNSIGNED) END";
 
 function onJob(e) {
@@ -38,6 +39,7 @@ function you(ctx) {
 export async function analyse(el, ctx, jobId) {
   jobId = parseInt(jobId, 10);
   if (!jobId) throw new Error('No job id');
+  const my = ++seq;
   el.innerHTML = '<p class="muted">Sizing up the applicant pool…</p>';
   const me = you(ctx);
   const mine = me.skills.length ? me.skills.map(ctx.lit).join(',') : "''";
@@ -64,6 +66,7 @@ export async function analyse(el, ctx, jobId) {
       WHERE a.job_id=${jobId} GROUP BY a.status ORDER BY n DESC`),
     ctx.tool('match_candidates_to_job', { job_id: jobId, only_applicants: true, limit: 5 }).catch(() => null),
   ]);
+  if (my !== seq) return;
 
   const N = poolRows.reduce((s, r) => s + num(r.n), 0);
   const head = `<p><b>${esc(job.title)}</b> at ${esc(job.company)} · band ${esc(job.min_salary_lpa)}–${esc(job.max_salary_lpa)} LPA · ${esc(job.min_experience_yrs)}–${esc(job.max_experience_yrs)} yrs</p>`;
@@ -135,7 +138,7 @@ export async function analyse(el, ctx, jobId) {
     : gaps[0] ? `You list none of this job's skills; ${gaps[0].share}% of the ${N} applicants have ${esc(gaps[0].name)}, add it if you have it.` : `${N} applicants, none stand out on skills.`;
 
   el.innerHTML = `${head}
-    <p class="big">${takeaway}</p>
+    <p class="lead">${takeaway}</p>
     <p>${N} applicants: ${funnel}</p>
     <div class="cards">${cards.join('')}</div>
     <h3>What makes you rare</h3>${skillTable(rare, 'None of your skills are on this job’s list.')}

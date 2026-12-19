@@ -27,9 +27,9 @@ export async function render(el, ctx) {
   const { profile, twin, sql, lit } = ctx;
   const role = await currentRole(ctx);
   const D = lit(role);
-  const exp = Number(twin?.total_experience_yrs ?? profile.exp) || 0;
+  const exp = Number(profile.exp) || Number(twin?.total_experience_yrs) || 0;
   const myCtc = Number(profile.ctc || twin?.current_ctc_lpa) || null;
-  const mySkills = new Set((twin?.skills ?? profile.skills).map(norm));
+  const mySkills = new Set((profile.skills.length ? profile.skills : twin?.skills ?? []).map(norm));
 
   // Each person's role sequence; same-year rows have ambiguous order, so moves need a later start year.
   const seq = `e AS (

@@ -2,3 +2,4 @@ node_modules/
 *.local
 graphify-out/
 .playwright-mcp/
+.hallmark/

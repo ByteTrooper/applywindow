@@ -36,20 +36,29 @@ function readProfile() {
 
 async function run(e) {
   e?.preventDefault();
-  if (!hasKey()) setKey($('#key').value);
+  const k = $('#key');
+  if (k.value) { setKey(k.value); k.value = ''; k.required = false; k.placeholder = 'key set; type to replace'; }
+  if (!hasKey()) return;
+  const btn = $('#profile button');
+  btn.disabled = true;
   const profile = readProfile();
   $('#status').textContent = 'Finding your data twin…';
   let twin = null;
   try { twin = await findTwin(profile); } catch (err) { $('#status').textContent = `Twin lookup failed: ${err.message}`; }
   if (twin) $('#status').textContent = `Data twin: candidate #${twin.id}, ${twin.headline}, ${twin.total_experience_yrs} yrs (fictional name), closest real profile to yours.`;
+  else if ($('#status').textContent.startsWith('Finding')) $('#status').textContent = 'No close profile found; panels use your inputs only.';
   const ctx = { profile, twin, tool, sql, lit };
-  for (const p of PANELS) {
-    const el = $(`#panels > #${p.id}`); // form has an input with id="skills" too
-    el.querySelector('.body').innerHTML = '<p class="muted">Loading…</p>';
-    p.render(el.querySelector('.body'), ctx).catch(err => {
-      el.querySelector('.body').innerHTML = `<p class="err">${err.message}</p>`;
+  await Promise.allSettled(PANELS.map(p => {
+    const body = $(`#panels > #${p.id} .body`); // form has an input with id="skills" too
+    body.innerHTML = '<p class="muted">Loading…</p>';
+    return p.render(body, ctx).catch(err => {
+      const e = document.createElement('p');
+      e.className = 'err';
+      e.textContent = err.message;
+      body.replaceChildren(e);
     });
-  }
+  }));
+  btn.disabled = false;
 }
 
 // Build one section per panel.

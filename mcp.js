@@ -16,6 +16,7 @@ async function rpc(method, params) {
     },
     body: JSON.stringify({ jsonrpc: '2.0', id: nextId++, method, params }),
   });
+  if (!res.ok) throw new Error(res.status === 401 ? 'HTTP 401: check the MCP key' : `HTTP ${res.status}`);
   const body = await res.text();
   // Server answers as SSE ("data: {...}") or plain JSON.
   const line = body.split('\n').find(l => l.startsWith('data: '));

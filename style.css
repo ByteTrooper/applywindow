@@ -139,3 +139,6 @@ button:hover { transform: translateY(-1px); }
 }
 
 #nav a[aria-current="true"] { color: var(--color-accent); font-weight: 500; }
+
+h1 { display: inline-flex; align-items: center; gap: 12px; }
+h1 .mark { width: 30px; height: 30px; border-radius: 6px; }

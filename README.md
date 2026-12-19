@@ -1,13 +1,13 @@
 # Apply Window
 
-82% of the 1.41M applications in the hirist MCP dataset never get a recruiter action. Apply Window tells a techie
+82% of the 1.41M applications in the hirist MCP dataset (Aug 2014 to Dec 2026) never got a recruiter action. Apply Window tells a techie
 which jobs to apply to today, which to skip, and why, using only real hirist data through the MCP.
 
 ## Panels
 
 | Panel | What it answers |
 |---|---|
-| Apply Window | Your 5 jobs for today: fit, shortlist odds, real salary band. Plus the ones to skip and why. |
+| Apply Window | Your 5 jobs for today: fit, an estimated shortlist rate from what the posting and company actually did, real salary band. Plus the ones to skip and why. |
 | Your Edge | Against a job's actual applicants: where you rank, what makes you rare, what you lack. |
 | Ghost Index | Companies ranked by whether they respond to applicants at all. |
 | Career GPS | People who were where you are: where they went next, how long it took, what they earn now. |

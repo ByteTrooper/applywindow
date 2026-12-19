@@ -52,7 +52,7 @@ export async function render(el, ctx) {
   const multEx = oSl > 0 ? rEx / oSl : 0;
   const stack = skills.length ? esc(skills.join(', ')) : 'any skills';
   const lead = multEx >= 1.2
-    ? `For ${stack} at ${x} yrs, remote jobs shortlisted ${rSl.toFixed(1)}% of applicants vs ${oSl.toFixed(1)}% for office jobs: ${mult.toFixed(1)}x the odds (${multEx.toFixed(1)}x even without ${t0 ? esc(t0.co) : 'the top employer'})${city ? `, and they don't care that you're in ${esc(city)}` : ''}.`
+    ? `${t0 ? `One company inflates this: ${esc(t0.co)} shortlisted ${pct(t0.sl, t0.apps).toFixed(0)}% of its ${n(t0.apps)} remote applicants. Without it, ` : ''}remote jobs for ${stack} at ${x} yrs shortlisted ${rEx.toFixed(1)}% of applicants vs ${oSl.toFixed(1)}% for office jobs, a ${multEx.toFixed(1)}x higher shortlist rate (${mult.toFixed(1)}x with it)${city ? `, and they don't care that you're in ${esc(city)}` : ''}.`
     : `For ${stack} at ${x} yrs, remote jobs shortlist ${rSl.toFixed(1)}% vs ${oSl.toFixed(1)}% for office: no real remote edge for this mix.`;
 
   const salRow = m => salBy[m] && +salBy[m].ns >= 5 ? `${salBy[m].sal} LPA <span class="muted">(${n(salBy[m].ns)} jobs)</span>` : '–';
@@ -64,8 +64,8 @@ export async function render(el, ctx) {
   el.innerHTML = `
     <p class="lead">${lead}</p>
     <div class="cards">
-      <div class="card"><div class="big">${mult.toFixed(1)}x</div><div class="muted">remote vs office shortlist odds</div></div>
       <div class="card"><div class="big">${rEx.toFixed(1)}%</div><div class="muted">remote shortlist rate without the top remote shortlister</div></div>
+      <div class="card"><div class="big">${mult.toFixed(1)}x</div><div class="muted">remote vs office shortlist rate, top shortlister included</div></div>
       <div class="card"><div class="big">${n(open.length)}</div><div class="muted">open remote roles shown below</div></div>
     </div>
     <table><thead><tr><th>Mode</th><th>Jobs</th><th>Applications</th><th>Apps/job</th><th>Recruiter acted</th><th>Shortlisted</th><th>Companies that shortlisted</th><th>Avg max salary</th></tr></thead>

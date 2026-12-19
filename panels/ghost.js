@@ -44,9 +44,10 @@ export async function render(el, ctx) {
   const [win] = await ctx.sql('SELECT MAX(applied_on) - INTERVAL 12 MONTH since, MAX(applied_on) mx FROM applications');
   const since = /^\d{4}-\d{2}-\d{2}$/.test(win?.since) ? win.since : '1970-01-01';
 
-  const [[head], [cos], ghosts, resps, stack, stackResp, stackGhost] = await Promise.all([
+  const [[head], [all], [cos], ghosts, resps, stack, stackResp, stackGhost] = await Promise.all([
     ctx.sql(`SELECT COUNT(*) n, ROUND(100*AVG(status='Applied'),1) u FROM applications WHERE applied_on > '${since}'`),
-    ctx.sql(`SELECT COUNT(*) n, SUM(u = 100) zero FROM (${stats(since)} HAVING apps >= ${MIN_APPS}) t`),
+    ctx.sql(`SELECT COUNT(*) n, ROUND(100*AVG(status='Applied'),1) u, YEAR(MIN(applied_on)) y FROM applications`),
+    ctx.sql(`SELECT COUNT(*) n, SUM(u = 100) zero, SUM(apps >= 500) n5, SUM(apps >= 500 AND u = 100) zero5 FROM (${stats(since)} HAVING apps >= ${MIN_APPS}) t`),
     ctx.sql(ranked(since, GHOST)),
     ctx.sql(ranked(since, RESP)),
     skillJoin ? ctx.sql(`SELECT COUNT(*) n, SUM(u >= 95) ghost, SUM(u <= 50) resp, ROUND(SUM(apps*u)/SUM(apps),1) wu, SUM(apps) apps
@@ -71,9 +72,9 @@ export async function render(el, ctx) {
 
   el.innerHTML = `
     <div class="cards">
-      <div class="card"><div class="big bad">${head.u}%</div><div class="muted">of ${n(head.n)} applications in the last 12 months were never opened by a recruiter</div>
+      <div class="card"><div class="big bad">${head.u}%</div><div class="muted">of ${n(head.n)} applications in the 12 months to ${esc(win.mx)} were never opened by a recruiter; over all ${n(all.n)} applications since ${esc(all.y)} it is ${all.u}%.</div>
         <div class="bar"><i style="width:${head.u}%;background:var(--bad)"></i></div></div>
-      <div class="card"><div class="big bad">${n(cos.zero)}</div><div class="muted">of ${n(cos.n)} employers with ${MIN_APPS}+ applications opened <b>none</b> of them</div></div>
+      <div class="card"><div class="big bad">${n(cos.zero)}</div><div class="muted">of the ${n(cos.n)} companies that took ${MIN_APPS} or more applications in those 12 months opened <b>none</b> of them. At 500 or more it is ${n(cos.zero5)} of ${n(cos.n5)}.</div></div>
     </div>
     <h3>For your stack</h3>${stackHtml}
     <h3>Ghosters</h3><p class="muted">Highest share never opened; ${MIN_APPS}+ applications, still has active jobs.</p>${table(ghosts)}

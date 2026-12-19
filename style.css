@@ -40,6 +40,7 @@ nav:empty { display: none; }
 
 /* panels: one surface, the queue and Edge side by side */
 #panels { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-md); padding-block: var(--space-lg) var(--space-2xl); }
+footer.container { font-size: var(--text-sm); padding-block: var(--space-md) var(--space-xl); border-top: 1px solid var(--color-rule); }
 @media (min-width: 72rem) {
   /* sticky only where the bar is short; on phones it would eat half the screen */
   .bar-top { position: sticky; top: 0; z-index: 5; }

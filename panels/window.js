@@ -1,6 +1,6 @@
 export const id = 'window';
 export const title = 'Apply Window';
-export const subtitle = 'The 5 jobs worth applying to today, the ones to skip, and why. Odds come from real hirist application outcomes.';
+export const subtitle = 'The 5 jobs worth applying to today, the ones to skip, and why. The estimate comes from what each posting and company actually did on hirist.';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pct = (x, d = 1) => `${(x * 100).toFixed(d)}%`;
@@ -100,7 +100,7 @@ function card(j, p, i) {
     <div class="muted">#${i + 1} &middot; ${esc(j.company)}</div>
     <strong>${esc(j.title)}</strong>
     <div class="big ${j.chance >= 0.02 ? 'good' : j.chance >= 0.008 ? 'warn' : 'bad'}">${pct(j.chance)}</div>
-    <div class="muted">est. shortlist chance</div>
+    <div class="muted">estimated shortlist rate</div>
     <div>${(j.matched || '').split(',').map(s => `<span class="pill">${esc(s)}</span>`).join(' ')}</div>
     <div>${salary(j, p.ctc)} &middot; ${esc(j.age)}d old &middot; ${esc(j.apps)} applicants &middot; ${esc(j.mn)}-${esc(j.mx)} yrs${j.match ? ` &middot; match ${esc(j.match.score)}/100` : ''}</div>
     <ul class="muted">${j.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
@@ -130,8 +130,8 @@ export async function render(el, ctx) {
       Apply within 2 days of posting and the shortlist rate was <span class="big good">${(early.sl / late.sl).toFixed(0)}x</span>
       higher than after 30 days (${pct(+early.sl, 2)} vs ${pct(+late.sl, 2)}).` : '';
   el.innerHTML = `
-    <p><span class="big bad">${pct(base.untouched, 0)}</span> of ${base.total.toLocaleString()} applications were never touched by a recruiter.${ratio}</p>
-    <p class="muted">"Today" = ${esc(base.today)}, the last day in the data. Chance = base rate by posting age x experience fit x company responsiveness (last 12 months).
+    <p><span class="big bad">${pct(base.untouched, 0)}</span> of ${base.total.toLocaleString()} applications since 2014 were never touched by a recruiter.${ratio}</p>
+    <p class="muted">"Today" = ${esc(base.today)}, the last day in the data. Estimate = shortlist rate by posting age x experience fit x this company's own response rate (last 12 months). It is not a model of hirist's decision: hirist's own screening does more than this, and we can't see inside it.
       Shortlist = recruiter status "Shortlisted". Applications dated before the job's posted_at (reposts) are left out of the age rates.</p>
     <h3>Apply today</h3>
     ${apply.length ? `<div class="cards">${apply.map((j, i) => card(j, p, i)).join('')}</div>` : '<p class="muted">Nothing clears the bar today. See the skip list.</p>'}
